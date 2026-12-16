@@ -91,7 +91,7 @@ class CutSpec(BaseModel):
 class EpisodeDraft(BaseModel):
     topic: str = Field(description="Fresh curiosity question in Hebrew.")
     hook_title: str = Field(description="Punchy 4-6 word Hebrew hook banner.")
-    script: str = Field(description="120-145 word spoken Hebrew script in grumpy sarcastic Dod Wiki style.")
+    script: str = Field(description="150-175 word spoken Hebrew script (~61-66s) in grumpy sarcastic Dod Wiki style.")
     caption: str = Field(description="Short funny Hebrew Instagram caption with #תשאלואתדודויקי hashtags.")
     topic_images: list[TopicImageSpec] = Field(min_length=5, max_length=5)
     cuts: list[CutSpec] = Field(min_length=14, max_length=18)
@@ -176,7 +176,7 @@ Past episodes (DO NOT repeat or closely overlap these topics):
 Create Episode #{ep_num} (slug: {slug}) following these exact rules:
 {topic_rule}
 2. hook_title: 4 to 6 punchy Hebrew words ending with ?! or !
-3. script: 140 to 165 Hebrew words (~56-62 seconds at lively speed — full ~1 minute video!). High-energy comedic rant style: grumpy, dramatic, exaggerated incredulity and sarcastic punchlines (perfect for expressive animated talking cartoon acting). Pure natural spoken Israeli Hebrew ONLY (never mix in Arabic, Russian, or gibberish words; avoid English words unless universally spoken in Hebrew like "אייפון" or "מיקרוגל" written in Hebrew letters; no brackets, no stage directions, no emojis, no speaker labels). Start with an explosive impatient hook, explain the real science/truth clearly with funny analogies, and end with a snappy call-to-action asking viewers what annoying everyday mystery Dod Wiki should ruin for them tomorrow in the comments.
+3. script: 150 to 175 Hebrew words (~61-66 seconds at natural speed — must exceed 61 seconds total!). High-energy comedic rant style: grumpy, dramatic, exaggerated incredulity and sarcastic punchlines (perfect for expressive animated talking cartoon acting). Pure natural spoken Israeli Hebrew ONLY (never mix in Arabic, Russian, or gibberish words; avoid English words unless universally spoken in Hebrew like "אייפון" or "מיקרוגל" written in Hebrew letters; no brackets, no stage directions, no emojis, no speaker labels). Start with an explosive impatient hook, explain the real science/truth clearly with funny analogies, and end with a snappy call-to-action asking viewers what annoying everyday mystery Dod Wiki should ruin for them tomorrow in the comments.
 4. caption: 2-4 funny lines in Hebrew + CTA + relevant hashtags including #תשאלואתדודויקי #מדע #פסיכולוגיה #עובדות #רילס #הומורישראלי.
 5. topic_images: Exactly 5 entries for filenames scene_1.jpg through scene_5.jpg. Each prompt MUST be in English, describe a vivid vertical 9:16 stylized 3D comedy cartoon scene illustrating that beat of the script (avoid computer screens/signs with text), preserve the exact character look ({char_prompt}) when Dod Wiki appears, and end with: "Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
 6. cuts: 14 to 18 fast punchy cuts alternating cleanly between:
@@ -216,8 +216,8 @@ Create Episode #{ep_num} (slug: {slug}) following these exact rules:
                 if not re.search(r"[\u0590-\u05FF]", val):
                     raise ValueError(f"Missing Hebrew text in {field_name}: {val!r}")
             word_count = len(candidate.script.split())
-            if word_count < 105 or word_count > 195:
-                raise ValueError(f"Script word count {word_count} outside safe range [105, 195]")
+            if word_count < 120 or word_count > 205:
+                raise ValueError(f"Script word count {word_count} outside safe range [120, 205]")
             draft = candidate
             break
         except Exception as exc:
@@ -248,9 +248,9 @@ Create Episode #{ep_num} (slug: {slug}) following these exact rules:
         "mode": "image_animated",
         "topic": draft.topic.strip(),
         "hook_title": draft.hook_title.strip(),
-        "speed_factor": 1.05,
+        "speed_factor": 1.00,
         "audio_delay_s": 0.18,
-        "tail_s": 0.60,
+        "tail_s": 0.75,
         "script": draft.script.strip(),
         "caption": draft.caption.strip(),
         "topic_images": topic_images,
