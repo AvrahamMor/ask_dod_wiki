@@ -23,6 +23,10 @@ from google.genai import types
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from anim_renderer import render_animated_reel
 
 
 def ensure_api_key() -> str:
@@ -231,7 +235,7 @@ def build_ass_subtitles(
         if cur:
             gap = w["start"] - cur[-1]["end"]
             ends_sentence = cur[-1]["text"][-1] in ".?!,"
-            if len(cur) >= 3 or ends_sentence or gap > 0.32:
+            if len(cur) >= 2 or ends_sentence or gap > 0.28:
                 chunks.append(cur)
                 cur = []
         cur.append(w)
@@ -246,7 +250,7 @@ WrapStyle: 2
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Caption,Arial,58,&H0000EAFF,&H00FFFFFF,&H00000000,&H99000000,-1,0,0,0,100,100,0,0,1,6,2,2,50,95,330,177
+Style: Caption,Arial,62,&H0000EAFF,&H00FFFFFF,&H00000000,&H99000000,-1,0,0,0,100,100,0,0,1,7,3,2,50,95,335,177
 Style: Hook,Arial,44,&H00FFFFFF,&H00FFFFFF,&H00000000,&HC8101820,-1,0,0,0,100,100,0,0,3,14,0,8,40,40,120,177
 Style: Handle,Arial,26,&H55FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,3,0,7,36,36,44,177
 
@@ -264,28 +268,32 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
     for idx, ch in enumerate(chunks):
         start_s = ch[0]["start"] + audio_delay_s
-        end_s = ch[-1]["end"] + audio_delay_s + 0.14
+        end_s = ch[-1]["end"] + audio_delay_s + 0.12
         if idx + 1 < len(chunks):
             next_start = chunks[idx + 1][0]["start"] + audio_delay_s
             end_s = min(end_s, next_start - 0.02)
-        end_s = max(start_s + 0.18, min(end_s, total_duration - 0.05))
+        end_s = max(start_s + 0.16, min(end_s, total_duration - 0.05))
         line = " ".join(w["text"] for w in ch)
+        pop_tag = r"{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}"
         events.append(
-            f"Dialogue: 2,{format_ass_time(start_s)},{format_ass_time(end_s)},Caption,,0,0,0,,\u200f{line}\u200f"
+            f"Dialogue: 2,{format_ass_time(start_s)},{format_ass_time(end_s)},Caption,,0,0,0,,{pop_tag}\u200f{line}\u200f"
         )
 
     out_ass.write_text(header + "\n".join(events) + "\n", encoding="utf-8-sig")
 
 
 def generate_topic_image(prompt: str, ref_b64: str, model_name: str, out_jpg: Path) -> Path:
-    """Generate a 9:16 1K image with character consistency (~$0.034/image)."""
+    """Generate a 9:16 1K image with character consistency when Dod Wiki is featured (~$0.034/image)."""
     client = get_client(timeout_ms=300_000)
+    uses_character = any(k in prompt.lower() for k in ("dod wiki", "caricature", "israeli uncle"))
+    payload = (
+        [{"type": "text", "text": prompt}, {"type": "image", "data": ref_b64, "mime_type": "image/jpeg"}]
+        if uses_character
+        else prompt
+    )
     resp = client.interactions.create(
         model=model_name,
-        input=[
-            {"type": "text", "text": prompt},
-            {"type": "image", "data": ref_b64, "mime_type": "image/jpeg"},
-        ],
+        input=payload,
         response_format={"type": "image", "aspect_ratio": "9:16", "image_size": "1K"},
     )
     if not resp.output_image or not resp.output_image.data:
@@ -502,7 +510,7 @@ def main():
 
     final_mp4 = ep_dir / "final_reel.mp4"
     theme_mp3 = PROJECT_ROOT / config["theme_music_path"]
-    actual_dur = render_image_animated_reel(
+    actual_dur = render_animated_reel(
         ffmpeg_bin,
         ffprobe_bin,
         ep["cuts"],
@@ -513,6 +521,7 @@ def main():
         audio_delay_s=audio_delay_s,
         tail_s=tail_s,
         speed_factor=speed_factor,
+        project_root=PROJECT_ROOT,
     )
     previews = extract_previews(ffmpeg_bin, final_mp4, ep_dir, actual_dur)
     print(f"SUCCESS! Final Reel rendered: {final_mp4} ({actual_dur:.2f}s)")

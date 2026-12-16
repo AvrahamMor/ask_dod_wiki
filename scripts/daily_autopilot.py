@@ -35,10 +35,17 @@ from sync_firestore import sync_all  # noqa: E402
 from upload_cloudinary import upload_video  # noqa: E402
 
 POSE_FILES = (
+    "pose_host.jpg",
     "pose_shocked.jpg",
     "pose_angry.jpg",
     "pose_facepalm.jpg",
     "pose_smug.jpg",
+)
+LOOP_FILES = (
+    "loop_angry.mp4",
+    "loop_shocked.mp4",
+    "loop_smug.mp4",
+    "loop_facepalm.mp4",
 )
 SCENE_FILES = (
     "scene_1.jpg",
@@ -50,10 +57,15 @@ SCENE_FILES = (
 ALLOWED_MOTIONS = ("zoom_in", "zoom_out", "pan_right", "pan_left", "shake_angry")
 
 ImageKey = Literal[
+    "pose_host.jpg",
     "pose_shocked.jpg",
     "pose_angry.jpg",
     "pose_facepalm.jpg",
     "pose_smug.jpg",
+    "loop_angry.mp4",
+    "loop_shocked.mp4",
+    "loop_smug.mp4",
+    "loop_facepalm.mp4",
     "scene_1.jpg",
     "scene_2.jpg",
     "scene_3.jpg",
@@ -61,6 +73,7 @@ ImageKey = Literal[
     "scene_5.jpg",
 ]
 MotionType = Literal["zoom_in", "zoom_out", "pan_right", "pan_left", "shake_angry"]
+SfxType = Literal["", "whoosh", "pop", "ding", "boom"]
 
 
 class TopicImageSpec(BaseModel):
@@ -71,7 +84,8 @@ class TopicImageSpec(BaseModel):
 class CutSpec(BaseModel):
     image_key: ImageKey
     motion: MotionType
-    weight: float = Field(ge=0.7, le=1.8, description="Relative duration weight around 1.0.")
+    weight: float = Field(ge=0.5, le=1.6, description="Relative duration weight around 1.0.")
+    sfx: SfxType = Field(default="", description="Optional cartoon SFX at cut entry: whoosh, pop, ding, boom, or empty.")
 
 
 class EpisodeDraft(BaseModel):
@@ -80,7 +94,7 @@ class EpisodeDraft(BaseModel):
     script: str = Field(description="120-145 word spoken Hebrew script in grumpy sarcastic Dod Wiki style.")
     caption: str = Field(description="Short funny Hebrew Instagram caption with #תשאלואתדודויקי hashtags.")
     topic_images: list[TopicImageSpec] = Field(min_length=5, max_length=5)
-    cuts: list[CutSpec] = Field(min_length=10, max_length=12)
+    cuts: list[CutSpec] = Field(min_length=14, max_length=18)
 
 
 def setup_logging() -> logging.Logger:
@@ -126,10 +140,18 @@ def next_episode_info(ledger: dict) -> tuple[int, str]:
 def resolve_image_path(slug: str, key: str) -> str:
     if key in POSE_FILES:
         return f"brand/poses/{key}"
+    if key in LOOP_FILES:
+        return f"brand/loops/{key}"
     return f"episodes/{slug}/{key}"
 
 
-def generate_episode_json(config: dict, ledger: dict, ep_num: int, slug: str) -> dict:
+def generate_episode_json(
+    config: dict,
+    ledger: dict,
+    ep_num: int,
+    slug: str,
+    forced_topic: str | None = None,
+) -> dict:
     """Ask Gemini script_model to produce a complete, validated episode.json payload."""
     client = get_client(timeout_ms=120_000)
     past = [
@@ -139,6 +161,11 @@ def generate_episode_json(config: dict, ledger: dict, ep_num: int, slug: str) ->
     ]
     past_block = "\n".join(past) if past else "- (none yet)"
     char_prompt = config["character_prompt"]
+    topic_rule = (
+        f'1. topic: Focus specifically on this requested Hebrew topic/angle: "{forced_topic.strip()}". Keep the title crisp and engaging in Hebrew.'
+        if forced_topic and forced_topic.strip()
+        else "1. topic: A fresh, relatable everyday curiosity / psychology / body / science question in Hebrew that everyone wonders about."
+    )
 
     prompt = f"""You are the head comedy writer for 'תשאלו את דוד ויקי' (@ask.dod.wiki), a viral Hebrew Instagram Reels channel.
 Character persona: Grumpy, cynical, sarcastic yet lovable 50-year-old Israeli uncle who acts annoyed that you asked such an obvious question, then explains the real science/psychology/everyday fact brilliantly and hilariously in snappy spoken Israeli Hebrew.
@@ -147,12 +174,17 @@ Past episodes (DO NOT repeat or closely overlap these topics):
 {past_block}
 
 Create Episode #{ep_num} (slug: {slug}) following these exact rules:
-1. topic: A fresh, relatable everyday curiosity / psychology / body / science question in Hebrew that everyone wonders about.
+{topic_rule}
 2. hook_title: 4 to 6 punchy Hebrew words ending with ?! or !
-3. script: 120 to 145 Hebrew words (~50-55 seconds when spoken fast). Pure natural spoken Israeli Hebrew ONLY (never mix in Arabic, Russian, or gibberish words; avoid English words unless universally spoken in Hebrew like "אייפון" written in Hebrew letters; no brackets, no stage directions, no emojis, no speaker labels). Start with a sharp impatient hook, explain the real mechanism clearly with comedic punchlines, and end with a short call-to-action asking viewers what annoying truth Dod Wiki should ruin for them tomorrow in the comments.
+3. script: 140 to 165 Hebrew words (~56-62 seconds at lively speed — full ~1 minute video!). High-energy comedic rant style: grumpy, dramatic, exaggerated incredulity and sarcastic punchlines (perfect for expressive animated talking cartoon acting). Pure natural spoken Israeli Hebrew ONLY (never mix in Arabic, Russian, or gibberish words; avoid English words unless universally spoken in Hebrew like "אייפון" or "מיקרוגל" written in Hebrew letters; no brackets, no stage directions, no emojis, no speaker labels). Start with an explosive impatient hook, explain the real science/truth clearly with funny analogies, and end with a snappy call-to-action asking viewers what annoying everyday mystery Dod Wiki should ruin for them tomorrow in the comments.
 4. caption: 2-4 funny lines in Hebrew + CTA + relevant hashtags including #תשאלואתדודויקי #מדע #פסיכולוגיה #עובדות #רילס #הומורישראלי.
 5. topic_images: Exactly 5 entries for filenames scene_1.jpg through scene_5.jpg. Each prompt MUST be in English, describe a vivid vertical 9:16 stylized 3D comedy cartoon scene illustrating that beat of the script (avoid computer screens/signs with text), preserve the exact character look ({char_prompt}) when Dod Wiki appears, and end with: "Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
-6. cuts: 10 to 12 fast cuts alternating between brand poses (pose_shocked.jpg, pose_angry.jpg, pose_facepalm.jpg, pose_smug.jpg) and the 5 new scenes (scene_1.jpg .. scene_5.jpg). Cut #1 should be pose_shocked.jpg with motion zoom_in. Every scene_1..scene_5 must appear at least once. Vary motion across zoom_in, zoom_out, pan_right, pan_left, shake_angry, with weights between 0.8 and 1.3.
+6. cuts: 14 to 18 fast punchy cuts alternating cleanly between:
+   - Talking cartoon poses with crisp pixel-locked sprite lip-sync & blinks (pose_angry.jpg, pose_shocked.jpg, pose_facepalm.jpg, pose_host.jpg — emphasize pose_angry.jpg, pose_shocked.jpg, and pose_facepalm.jpg for exaggerated comedic energy!)
+   - All 5 custom comic scenes (scene_1.jpg .. scene_5.jpg — every scene_1..scene_5 must appear at least once!)
+   - Optional calm reaction pose_smug.jpg for closing beat.
+   (Do NOT include loop_*.mp4 entries.)
+   Cut #1 should be pose_shocked.jpg or pose_angry.jpg with motion zoom_in and sfx pop. Never put two identical image_keys back-to-back. Vary motion across zoom_in, zoom_out, pan_right, pan_left, shake_angry, with weights between 0.7 and 1.3. Add sfx selectively on comedic punchlines/transitions ("whoosh", "pop", "ding", "boom").
 """
 
     model_name = config.get("autopilot_script_model", "gemini-4-hydrogen")
@@ -184,8 +216,8 @@ Create Episode #{ep_num} (slug: {slug}) following these exact rules:
                 if not re.search(r"[\u0590-\u05FF]", val):
                     raise ValueError(f"Missing Hebrew text in {field_name}: {val!r}")
             word_count = len(candidate.script.split())
-            if word_count < 85 or word_count > 180:
-                raise ValueError(f"Script word count {word_count} outside safe range [85, 180]")
+            if word_count < 105 or word_count > 195:
+                raise ValueError(f"Script word count {word_count} outside safe range [105, 195]")
             draft = candidate
             break
         except Exception as exc:
@@ -199,14 +231,16 @@ Create Episode #{ep_num} (slug: {slug}) following these exact rules:
         {"path": f"episodes/{slug}/{fname}", "prompt": prompts_by_file[fname]}
         for fname in SCENE_FILES
     ]
-    cuts = [
-        {
+    cuts = []
+    for c in draft.cuts:
+        cut_entry = {
             "image": resolve_image_path(slug, c.image_key),
             "motion": c.motion,
             "weight": round(float(c.weight), 2),
         }
-        for c in draft.cuts
-    ]
+        if c.sfx:
+            cut_entry["sfx"] = c.sfx
+        cuts.append(cut_entry)
 
     return {
         "episode_number": ep_num,
@@ -214,9 +248,9 @@ Create Episode #{ep_num} (slug: {slug}) following these exact rules:
         "mode": "image_animated",
         "topic": draft.topic.strip(),
         "hook_title": draft.hook_title.strip(),
-        "speed_factor": 1.04,
-        "audio_delay_s": 0.35,
-        "tail_s": 0.80,
+        "speed_factor": 1.05,
+        "audio_delay_s": 0.18,
+        "tail_s": 0.60,
         "script": draft.script.strip(),
         "caption": draft.caption.strip(),
         "topic_images": topic_images,
@@ -275,6 +309,7 @@ def main() -> int:
     parser.add_argument("--dry-run", action="store_true", help="Verify pipeline and webhook dry_run without publishing.")
     parser.add_argument("--skip-media", action="store_true", help="With --dry-run, skip TTS/image/FFmpeg/Cloudinary.")
     parser.add_argument("--force", action="store_true", help="Run even if an episode was already published today.")
+    parser.add_argument("--topic", default=None, help="Optional explicit Hebrew topic/angle for this episode.")
     args = parser.parse_args()
 
     if args.skip_media and not args.dry_run:
@@ -314,7 +349,7 @@ def main() -> int:
         ep_json_path = ep_dir / "episode.json"
 
         logger.info("Starting %s (episode #%d, dry_run=%s)", slug, ep_num, args.dry_run)
-        episode = generate_episode_json(config, ledger, ep_num, slug)
+        episode = generate_episode_json(config, ledger, ep_num, slug, forced_topic=args.topic)
         ep_json_path.write_text(json.dumps(episode, ensure_ascii=False, indent=2), encoding="utf-8")
         logger.info("Generated %s: topic=%r | hook=%r", ep_json_path.name, episode["topic"], episode["hook_title"])
 

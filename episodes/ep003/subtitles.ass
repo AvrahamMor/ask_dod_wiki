@@ -1,0 +1,97 @@
+﻿[Script Info]
+ScriptType: v4.00+
+PlayResX: 720
+PlayResY: 1280
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Caption,Arial,62,&H0000EAFF,&H00FFFFFF,&H00000000,&H99000000,-1,0,0,0,100,100,0,0,1,7,3,2,50,95,335,177
+Style: Hook,Arial,44,&H00FFFFFF,&H00FFFFFF,&H00000000,&HC8101820,-1,0,0,0,100,100,0,0,3,14,0,8,40,40,120,177
+Style: Handle,Arial,26,&H55FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,3,0,7,36,36,44,177
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 1,0:00:00.00,0:00:03.80,Hook,,0,0,0,,{\fad(120,250)}‏למה הצלחת רותחת והאוכל קפוא?!‏
+Dialogue: 0,0:00:00.00,0:00:58.40,Handle,,0,0,0,,@ask.dod.wiki
+Dialogue: 2,0:00:00.18,0:00:00.93,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏נו באמת!‏
+Dialogue: 2,0:00:01.26,0:00:01.51,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏עוד פעם‏
+Dialogue: 2,0:00:01.53,0:00:02.14,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏נשרפו לך‏
+Dialogue: 2,0:00:02.16,0:00:03.22,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏האצבעות מהצלחת‏
+Dialogue: 2,0:00:03.24,0:00:03.85,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏ובביס הראשון‏
+Dialogue: 2,0:00:03.87,0:00:04.66,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏בלעת קרחון‏
+Dialogue: 2,0:00:04.68,0:00:05.07,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏קפוא?!‏
+Dialogue: 2,0:00:05.50,0:00:06.11,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏תפסיק להאשים‏
+Dialogue: 2,0:00:06.13,0:00:06.65,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏את המיקרוגל‏
+Dialogue: 2,0:00:06.67,0:00:07.15,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏המסכן,‏
+Dialogue: 2,0:00:07.21,0:00:07.55,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏הבעיה היא‏
+Dialogue: 2,0:00:07.57,0:00:08.63,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏בפיזיקה ובעיקר‏
+Dialogue: 2,0:00:08.65,0:00:09.49,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏בצלחת שלך!‏
+Dialogue: 2,0:00:10.00,0:00:10.43,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏תבין איך‏
+Dialogue: 2,0:00:10.45,0:00:10.88,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏הדבר הזה‏
+Dialogue: 2,0:00:10.90,0:00:11.38,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏עובד.‏
+Dialogue: 2,0:00:11.71,0:00:12.32,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏המיקרוגל לא‏
+Dialogue: 2,0:00:12.34,0:00:13.04,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏מחמם אוכל‏
+Dialogue: 2,0:00:13.06,0:00:13.40,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏כמו תנור‏
+Dialogue: 2,0:00:13.42,0:00:13.99,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏רגיל.‏
+Dialogue: 2,0:00:14.14,0:00:14.48,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏הוא יורה‏
+Dialogue: 2,0:00:14.50,0:00:15.30,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏גלי רדיו‏
+Dialogue: 2,0:00:15.32,0:00:16.20,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏שמנענעים רק‏
+Dialogue: 2,0:00:16.22,0:00:16.92,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏מולקולות של‏
+Dialogue: 2,0:00:16.94,0:00:17.37,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏מים,‏
+Dialogue: 2,0:00:17.39,0:00:18.09,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏והחיכוך הזה‏
+Dialogue: 2,0:00:18.11,0:00:18.86,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏יוצר חום.‏
+Dialogue: 2,0:00:19.37,0:00:19.71,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏אבל באוכל‏
+Dialogue: 2,0:00:19.73,0:00:20.70,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏קפוא המים‏
+Dialogue: 2,0:00:20.72,0:00:21.33,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏נעולים בתוך‏
+Dialogue: 2,0:00:21.35,0:00:21.87,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏קרח,‏
+Dialogue: 2,0:00:21.89,0:00:22.14,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏והם לא‏
+Dialogue: 2,0:00:22.16,0:00:23.09,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏יכולים לרקוד!‏
+Dialogue: 2,0:00:23.42,0:00:24.03,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏בזמן שהגלים‏
+Dialogue: 2,0:00:24.05,0:00:24.84,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏מתעלמים מהפירה‏
+Dialogue: 2,0:00:24.86,0:00:25.71,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏הקפוא שלך,‏
+Dialogue: 2,0:00:25.77,0:00:26.11,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏הם מגלים‏
+Dialogue: 2,0:00:26.13,0:00:27.01,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏שהצלחת הזולה‏
+Dialogue: 2,0:00:27.03,0:00:28.09,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏מקרמיקה שקנית‏
+Dialogue: 2,0:00:28.11,0:00:29.35,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏במבצע ספגה‏
+Dialogue: 2,0:00:29.37,0:00:30.48,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏לחות מההדחה,‏
+Dialogue: 2,0:00:30.72,0:00:31.06,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏או שיש‏
+Dialogue: 2,0:00:31.08,0:00:31.78,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏בה מינרלים‏
+Dialogue: 2,0:00:31.80,0:00:32.32,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏שקולטים את‏
+Dialogue: 2,0:00:32.34,0:00:32.86,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏האנרגיה כמו‏
+Dialogue: 2,0:00:32.88,0:00:33.45,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏משוגעים!‏
+Dialogue: 2,0:00:33.96,0:00:34.39,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏אז הצלחת‏
+Dialogue: 2,0:00:34.41,0:00:35.11,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏הופכת ללבה‏
+Dialogue: 2,0:00:35.13,0:00:35.84,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏רותחת,‏
+Dialogue: 2,0:00:35.86,0:00:36.47,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏השוליים של‏
+Dialogue: 2,0:00:36.49,0:00:37.42,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏האוכל נשרפים,‏
+Dialogue: 2,0:00:37.48,0:00:38.36,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏והמרכז נשאר‏
+Dialogue: 2,0:00:38.38,0:00:39.13,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏אנטארקטיקה.‏
+Dialogue: 2,0:00:39.73,0:00:40.30,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏חוץ מזה,‏
+Dialogue: 2,0:00:40.36,0:00:40.97,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏כשאנחנו עורמים‏
+Dialogue: 2,0:00:40.99,0:00:41.60,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏הכל לגבעה‏
+Dialogue: 2,0:00:41.62,0:00:42.23,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏אחת ענקית‏
+Dialogue: 2,0:00:42.25,0:00:42.82,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏באמצע,‏
+Dialogue: 2,0:00:42.88,0:00:43.76,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏הגלים נעצרים‏
+Dialogue: 2,0:00:43.78,0:00:44.66,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏בחוץ ובכלל‏
+Dialogue: 2,0:00:44.68,0:00:45.02,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏לא מגיעים‏
+Dialogue: 2,0:00:45.04,0:00:45.39,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏ללב של‏
+Dialogue: 2,0:00:45.41,0:00:45.80,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏המנה!‏
+Dialogue: 2,0:00:46.31,0:00:46.65,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏תעשה טובה‏
+Dialogue: 2,0:00:46.67,0:00:47.37,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏לאנושות,‏
+Dialogue: 2,0:00:47.39,0:00:48.00,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏תסדר את‏
+Dialogue: 2,0:00:48.02,0:00:48.63,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏האוכל בצורת‏
+Dialogue: 2,0:00:48.65,0:00:49.44,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏טבעת עם‏
+Dialogue: 2,0:00:49.46,0:00:50.21,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏חור באמצע,‏
+Dialogue: 2,0:00:50.36,0:00:51.06,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏ותחליף לצלחת‏
+Dialogue: 2,0:00:51.08,0:00:51.92,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏זכוכית נורמלית.‏
+Dialogue: 2,0:00:52.61,0:00:52.86,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏איזה עוד‏
+Dialogue: 2,0:00:52.88,0:00:53.58,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏אסון יומיומי‏
+Dialogue: 2,0:00:53.60,0:00:54.30,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏משגע אתכם‏
+Dialogue: 2,0:00:54.32,0:00:54.57,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏כל יום‏
+Dialogue: 2,0:00:54.59,0:00:55.21,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏מחדש?‏
+Dialogue: 2,0:00:55.23,0:00:55.57,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏תכתבו לי‏
+Dialogue: 2,0:00:55.59,0:00:56.47,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏בתגובות ונראה‏
+Dialogue: 2,0:00:56.49,0:00:56.74,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏אם שווה‏
+Dialogue: 2,0:00:56.76,0:00:57.37,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏לי להתעצבן‏
+Dialogue: 2,0:00:57.39,0:00:57.96,Caption,,0,0,0,,{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}‏עליו מחר!‏

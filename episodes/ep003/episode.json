@@ -1,0 +1,125 @@
+{
+  "episode_number": 3,
+  "slug": "ep003",
+  "mode": "image_animated",
+  "topic": "למה הצלחת במיקרוגל רותחת כמו לבה בזמן שהאוכל באמצע עדיין קפוא כמו קרחון?!",
+  "hook_title": "למה הצלחת רותחת והאוכל קפוא?!",
+  "speed_factor": 1.11,
+  "audio_delay_s": 0.18,
+  "tail_s": 0.45,
+  "script": "נו באמת! עוד פעם נשרפו לך האצבעות מהצלחת ובביס הראשון בלעת קרחון קפוא?! תפסיק להאשים את המיקרוגל המסכן, הבעיה היא בפיזיקה ובעיקר בצלחת שלך! תבין איך הדבר הזה עובד. המיקרוגל לא מחמם אוכל כמו תנור רגיל. הוא יורה גלי רדיו שמנענעים רק מולקולות של מים, והחיכוך הזה יוצר חום. אבל באוכל קפוא המים נעולים בתוך קרח, והם לא יכולים לרקוד! בזמן שהגלים מתעלמים מהפירה הקפוא שלך, הם מגלים שהצלחת הזולה מקרמיקה שקנית במבצע ספגה לחות מההדחה, או שיש בה מינרלים שקולטים את האנרגיה כמו משוגעים! אז הצלחת הופכת ללבה רותחת, השוליים של האוכל נשרפים, והמרכז נשאר אנטארקטיקה. חוץ מזה, כשאנחנו עורמים הכל לגבעה אחת ענקית באמצע, הגלים נעצרים בחוץ ובכלל לא מגיעים ללב של המנה! תעשה טובה לאנושות, תסדר את האוכל בצורת טבעת עם חור באמצע, ותחליף לצלחת זכוכית נורמלית. איזה עוד אסון יומיומי משגע אתכם כל יום מחדש? תכתבו לי בתגובות ונראה אם שווה לי להתעצבן עליו מחר!",
+  "caption": "אצבעות שלופות מהמיקרוגל וקרחון באמצע הפירה? תפסיקו להאשים את המכשיר ותאשימו את הפיזיקה ואת הצלחת מהמבצע. שמרו את הסרטון לפעם הבאה שתחממו שאריות, ותכתבו בתגובות איזה עוד אסון יומיומי דוד ויקי צריך להרוס לכם מחר! #תשאלואתדודויקי #מדע #פסיכולוגיה #עובדות #רילס #הומורישראלי #פיזיקה",
+  "topic_images": [
+    {
+      "path": "episodes/ep003/scene_1.jpg",
+      "prompt": "Grumpy, cynical, impatient middle-aged Israeli uncle cartoon caricature matching the exact character in the reference image: balding crown with wild graying side hair, thick bushy eyebrows, half-lidded sarcastic eyes, big comedic nose, crooked black glasses, scruffy stubble, rumpled mustard-yellow polo shirt, holding a glowing red-hot ceramic dinner plate with giant blue oven mitts in a stylized kitchen while furiously glaring at a frozen block of mashed potatoes with icy frost sitting in the middle of the plate, vibrant stylized 3D cartoon look, teal-blue and warm golden-amber lighting. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    },
+    {
+      "path": "episodes/ep003/scene_2.jpg",
+      "prompt": "Close-up whimsical 3D cartoon microscopic view inside a glowing microwave cavity, bright cyan electromagnetic wave beams zapping around, making cute round water droplet characters dance wildly and glow warm orange from friction heat, while grumpy blue water droplet characters remain frozen stiff and trapped inside a solid translucent ice cube, vibrant stylized 3D cartoon look, teal-blue and warm golden-amber lighting. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    },
+    {
+      "path": "episodes/ep003/scene_3.jpg",
+      "prompt": "Dramatic close-up 3D cartoon scene inside a warm kitchen microwave showing a cheap cracked ceramic plate glowing molten orange-red like lava as golden energy wave beams sink straight into the ceramic rim and trapped moisture bubbles, while a mound of pale frozen food in the center sits completely untouched under tiny snowflakes, vibrant stylized 3D cartoon look, teal-blue and warm golden-amber lighting. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    },
+    {
+      "path": "episodes/ep003/scene_4.jpg",
+      "prompt": "Comedic cross-section 3D cartoon cutaway of a huge tall mountain of leftover pasta and mashed potatoes piled in the middle of a plate, bright cyan and amber microwave energy rays hitting and scorching the outer edges with steam and char while fizzling out completely before reaching the solid blue icy frozen core deep inside the pile, vibrant stylized 3D cartoon look, teal-blue and warm golden-amber lighting. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    },
+    {
+      "path": "episodes/ep003/scene_5.jpg",
+      "prompt": "Grumpy, cynical, impatient middle-aged Israeli uncle cartoon caricature matching the exact character in the reference image: balding crown with wild graying side hair, thick bushy eyebrows, half-lidded sarcastic eyes, big comedic nose, crooked black glasses, scruffy stubble, rumpled mustard-yellow polo shirt, raising one eyebrow smugly while holding up a clear glass plate with hot steaming food arranged neatly in a donut ring leaving an empty circle in the center, vibrant stylized 3D cartoon look, teal-blue and warm golden-amber lighting. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    }
+  ],
+  "cuts": [
+    {
+      "image": "brand/poses/pose_shocked.jpg",
+      "motion": "zoom_in",
+      "weight": 0.9,
+      "sfx": "pop"
+    },
+    {
+      "image": "episodes/ep003/scene_1.jpg",
+      "motion": "shake_angry",
+      "weight": 1.1,
+      "sfx": "boom"
+    },
+    {
+      "image": "brand/poses/pose_angry.jpg",
+      "motion": "zoom_out",
+      "weight": 1.0
+    },
+    {
+      "image": "brand/poses/pose_facepalm.jpg",
+      "motion": "pan_right",
+      "weight": 0.8,
+      "sfx": "whoosh"
+    },
+    {
+      "image": "brand/poses/pose_host.jpg",
+      "motion": "zoom_in",
+      "weight": 0.9
+    },
+    {
+      "image": "episodes/ep003/scene_2.jpg",
+      "motion": "pan_left",
+      "weight": 1.2,
+      "sfx": "ding"
+    },
+    {
+      "image": "brand/poses/pose_shocked.jpg",
+      "motion": "shake_angry",
+      "weight": 0.9
+    },
+    {
+      "image": "episodes/ep003/scene_3.jpg",
+      "motion": "zoom_in",
+      "weight": 1.2,
+      "sfx": "whoosh"
+    },
+    {
+      "image": "brand/poses/pose_angry.jpg",
+      "motion": "pan_right",
+      "weight": 1.0,
+      "sfx": "boom"
+    },
+    {
+      "image": "episodes/ep003/scene_4.jpg",
+      "motion": "zoom_out",
+      "weight": 1.1
+    },
+    {
+      "image": "brand/poses/pose_facepalm.jpg",
+      "motion": "zoom_in",
+      "weight": 0.8,
+      "sfx": "pop"
+    },
+    {
+      "image": "brand/poses/pose_angry.jpg",
+      "motion": "pan_left",
+      "weight": 0.9
+    },
+    {
+      "image": "episodes/ep003/scene_5.jpg",
+      "motion": "zoom_in",
+      "weight": 1.2,
+      "sfx": "ding"
+    },
+    {
+      "image": "brand/poses/pose_host.jpg",
+      "motion": "pan_right",
+      "weight": 0.8
+    },
+    {
+      "image": "brand/poses/pose_smug.jpg",
+      "motion": "zoom_out",
+      "weight": 1.0
+    },
+    {
+      "image": "brand/poses/pose_angry.jpg",
+      "motion": "shake_angry",
+      "weight": 1.0,
+      "sfx": "whoosh"
+    }
+  ]
+}

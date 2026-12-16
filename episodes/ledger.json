@@ -44,6 +44,25 @@
       "zapier_request_id": "01a27e0d-3727-560e-f4e0-0a6c25bd3e78",
       "status": "published",
       "published": true
+    },
+    {
+      "episode_number": 3,
+      "slug": "ep003",
+      "mode": "image_animated",
+      "topic": "למה הצלחת במיקרוגל רותחת כמו לבה בזמן שהאוכל באמצע עדיין קפוא כמו קרחון?!",
+      "hook_title": "למה הצלחת רותחת והאוכל קפוא?!",
+      "duration_seconds": 58.4,
+      "output_mp4": "episodes/ep003/final_reel.mp4",
+      "cloudinary_url": "https://res.cloudinary.com/cuewjkrt/video/upload/v1797454088/dod_wiki_reels/fdzaqbztzpfuktaziie8.mp4",
+      "published_date": "2026-12-16",
+      "published_at": "2026-12-16T20:48:10.027652+00:00",
+      "zapier_request_id": "01a2809c-ceec-0375-617f-3e7a18579828",
+      "status": "published",
+      "published": true,
+      "instagram_media_id": "18080202995778099",
+      "permalink": "https://www.instagram.com/reel/DhBf4r-gAz0/",
+      "youtube_video_id": "aJbnXdSb5JI",
+      "youtube_url": "https://www.youtube.com/shorts/aJbnXdSb5JI"
     }
   ]
 }

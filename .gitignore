@@ -7,6 +7,9 @@ firebase-key.json
 brand/profile_setup.md
 
 # Heavy generated media & transient runtime logs
+brand/loops/
+brand/poses_anim/
+brand/sfx/
 episodes/**/*.mp4
 episodes/**/*.wav
 episodes/**/*.jpg
@@ -16,6 +19,7 @@ episodes/autopilot.log
 episodes/.autopilot.lock
 episodes/latest_status.md
 episodes/ep001/transcript.txt
+episodes/ep_anim_test/
 
 # Python & Node artifacts
 __pycache__/
