@@ -273,7 +273,9 @@ export async function getDashboardData(platform: PlatformKey = "all"): Promise<D
       firebase_connected: true,
       meta_insights_token_configured: Boolean(process.env.META_ACCESS_TOKEN),
       zapier_stats_webhook_configured: Boolean(process.env.ZAPIER_STATS_WEBHOOK_URL),
-      youtube_api_configured: Boolean(process.env.YOUTUBE_API_KEY && process.env.YOUTUBE_CHANNEL_ID),
+      youtube_api_configured: Boolean(
+        channel.youtube_connected || (process.env.YOUTUBE_API_KEY && process.env.YOUTUBE_CHANNEL_ID),
+      ),
     },
   };
 }

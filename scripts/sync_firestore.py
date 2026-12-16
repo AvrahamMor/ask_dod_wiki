@@ -152,6 +152,8 @@ def build_episode_payload(entry: dict[str, Any], now_iso: str) -> dict[str, Any]
         "cloudinary_url": entry.get("cloudinary_url"),
         "instagram_media_id": media_id,
         "permalink": entry.get("permalink"),
+        "youtube_video_id": entry.get("youtube_video_id"),
+        "youtube_url": entry.get("youtube_url"),
     }
     return {k: v for k, v in doc.items() if v is not None or k in ("published_at", "publish_hour_il", "day_of_week_il")}
 
@@ -167,13 +169,8 @@ def build_channel_payload(
         "brand_name": config.get("brand_name", "תשאלו את דוד ויקי"),
         "instagram_handle": config.get("instagram_handle", "ask.dod.wiki"),
         "instagram_page_id": str(config.get("instagram_page_id", "17841450981020700")),
-        "youtube_connected": False,
-        "youtube_subscribers": 0,
-        "tiktok_connected": False,
-        "tiktok_followers": 0,
         "autopilot_schedule": "10:00 Asia/Jerusalem",
         "last_synced_at": now_iso or datetime.now(timezone.utc).isoformat(),
-        "insights_permission_status": "blocked_by_zapier_scope",
     }
     if followers_count is not None:
         payload["followers_count"] = followers_count
@@ -200,6 +197,11 @@ def sync_via_firestore_admin(
     merged_channel.setdefault("followers_count", 0)
     merged_channel.setdefault("follows_count", 0)
     merged_channel.setdefault("media_count", sum(1 for ep in episode_docs if ep.get("published")))
+    merged_channel.setdefault("youtube_connected", False)
+    merged_channel.setdefault("youtube_subscribers", 0)
+    merged_channel.setdefault("tiktok_connected", False)
+    merged_channel.setdefault("tiktok_followers", 0)
+    merged_channel.setdefault("insights_permission_status", "blocked_by_zapier_scope")
     channel_ref.set(merged_channel, merge=True)
 
     existing_ep_snaps = {doc.id: doc.to_dict() or {} for doc in db.collection("episodes").stream()}

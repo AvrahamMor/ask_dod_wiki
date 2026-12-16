@@ -147,6 +147,11 @@ export default function DashboardClient({ initialData }: { initialData: Dashboar
               <Clock className="h-3.5 w-3.5" />
               אוטופיילוט יומי: {data.channel.autopilot_schedule}
             </span>
+            {data.integrations.youtube_api_configured ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-red-500/30 bg-red-500/10 px-2.5 py-0.5 text-xs font-medium text-red-300">
+                YouTube Shorts חי · @askdodwiki
+              </span>
+            ) : null}
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
             דוד ויקי Studio · <span className="text-amber-400">@{data.channel.instagram_handle}</span>
@@ -204,15 +209,17 @@ export default function DashboardClient({ initialData }: { initialData: Dashboar
       </nav>
 
       {/* Diagnostic / Transparency Alert */}
-      {!data.kpis.views_available && (platform === "all" || platform === "instagram") ? (
+      {!data.integrations.meta_insights_token_configured && (platform === "all" || platform === "instagram") ? (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
           <div className="flex items-start gap-2.5">
             <AlertTriangle className="h-5 w-5 text-amber-400 shrink-0 mt-0.5" />
             <div>
-              <span className="font-bold">אינסטגרם Views / Reach:</span> עוקבים, לייקים, תגובות, שעות פרסום וסגנונות כבר מסתנכרנים בלייב. נתוני{" "}
-              <code className="rounded bg-black/30 px-1.5 py-0.5 text-amber-300">views</code> ו-זמן צפייה באינסטגרם דורשים הגדרת{" "}
+              <span className="font-bold">אינסטגרם Views / Reach:</span>{" "}
+              {data.integrations.youtube_api_configured
+                ? "צפיות YouTube Shorts כבר חיות בדשבורד. באינסטגרם: עוקבים, לייקים ותגובות מתעדכנים בלייב, ונתוני צפיות אינסטגרם דורשים "
+                : "עוקבים, לייקים, תגובות, שעות פרסום וסגנונות כבר מסתנכרנים בלייב. נתוני צפיות ו-Reach באינסטגרם דורשים "}
               <code className="rounded bg-black/30 px-1.5 py-0.5 text-amber-300">META_ACCESS_TOKEN</code> (הרשאת{" "}
-              <code className="rounded bg-black/30 px-1.5 py-0.5 text-amber-300">instagram_manage_insights</code>) ב-Vercel — או חיבור YouTube Shorts שיביא צפיות מלאות.
+              <code className="rounded bg-black/30 px-1.5 py-0.5 text-amber-300">instagram_manage_insights</code>) ב-Vercel.
             </div>
           </div>
         </div>
@@ -245,14 +252,28 @@ export default function DashboardClient({ initialData }: { initialData: Dashboar
 
         <div className="rounded-2xl border border-slate-800 bg-[#0d1424] p-5">
           <div className="flex items-center justify-between text-slate-400 text-sm">
-            <span>עוקבים (@{data.channel.instagram_handle})</span>
+            <span>
+              {platform === "youtube"
+                ? "מנויים (@askdodwiki)"
+                : platform === "instagram"
+                  ? `עוקבים (@${data.channel.instagram_handle})`
+                  : data.channel.youtube_connected
+                    ? "קהל מצטבר (IG + YT)"
+                    : `עוקבים (@${data.channel.instagram_handle})`}
+            </span>
             <Users className="h-4 w-4 text-cyan-400" />
           </div>
           <div className="mt-2 text-3xl font-extrabold text-white tabular-nums">
-            {data.channel.followers_count.toLocaleString("he-IL")}
+            {platform === "youtube"
+              ? data.channel.youtube_subscribers.toLocaleString("he-IL")
+              : platform === "all" && data.channel.youtube_connected
+                ? (data.channel.followers_count + data.channel.youtube_subscribers).toLocaleString("he-IL")
+                : data.channel.followers_count.toLocaleString("he-IL")}
           </div>
           <div className="mt-1 text-xs text-slate-500">
-            {data.channel.media_count} פוסטים חיים בחשבון · {data.kpis.total_episodes_published} פרקים שפורסמו
+            {data.channel.youtube_connected
+              ? `IG: ${data.channel.followers_count} עוקבים · YT: ${data.channel.youtube_subscribers} מנויים · ${data.kpis.total_episodes_published} פרקים`
+              : `${data.channel.media_count} פוסטים חיים בחשבון · ${data.kpis.total_episodes_published} פרקים שפורסמו`}
           </div>
         </div>
 
@@ -419,6 +440,16 @@ export default function DashboardClient({ initialData }: { initialData: Dashboar
                               className="inline-flex items-center gap-1 rounded-lg bg-pink-500/15 border border-pink-500/30 px-2 py-1 text-xs text-pink-300 hover:bg-pink-500/25"
                             >
                               IG <ExternalLink className="h-3 w-3" />
+                            </a>
+                          ) : null}
+                          {ep.youtube_url ? (
+                            <a
+                              href={ep.youtube_url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 rounded-lg bg-red-500/15 border border-red-500/30 px-2 py-1 text-xs text-red-300 hover:bg-red-500/25"
+                            >
+                              YT <ExternalLink className="h-3 w-3" />
                             </a>
                           ) : null}
                           {ep.cloudinary_url ? (
