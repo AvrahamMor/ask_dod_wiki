@@ -1,0 +1,446 @@
+#!/usr/bin/env python3
+"""
+Daily unattended runner for 'תשאלו את דוד ויקי' (@ask.dod.wiki).
+Intended to be launched daily at 10:00 (Asia/Jerusalem) via Windows Task Scheduler:
+  1) Picks the next episode number & a fresh topic avoiding episodes/ledger.json history
+  2) Generates episodes/epNNN/episode.json using Gemini structured output
+  3) Produces final_reel.mp4 via scripts/produce_episode.py
+  4) Uploads MP4 to Cloudinary via scripts/upload_cloudinary.py
+  5) Triggers the live Zapier Webhook workflow to publish to @ask.dod.wiki
+  6) Updates episodes/ledger.json, cleans heavy local media, and writes episodes/latest_status.md
+"""
+
+import argparse
+from datetime import datetime
+import json
+import logging
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+from typing import Literal
+from zoneinfo import ZoneInfo
+
+from pydantic import BaseModel, Field
+import requests
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = SCRIPT_DIR.parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from produce_episode import find_ffmpeg_tools, get_client, get_media_duration, load_config  # noqa: E402
+from upload_cloudinary import upload_video  # noqa: E402
+
+POSE_FILES = (
+    "pose_shocked.jpg",
+    "pose_angry.jpg",
+    "pose_facepalm.jpg",
+    "pose_smug.jpg",
+)
+SCENE_FILES = (
+    "scene_1.jpg",
+    "scene_2.jpg",
+    "scene_3.jpg",
+    "scene_4.jpg",
+    "scene_5.jpg",
+)
+ALLOWED_MOTIONS = ("zoom_in", "zoom_out", "pan_right", "pan_left", "shake_angry")
+
+ImageKey = Literal[
+    "pose_shocked.jpg",
+    "pose_angry.jpg",
+    "pose_facepalm.jpg",
+    "pose_smug.jpg",
+    "scene_1.jpg",
+    "scene_2.jpg",
+    "scene_3.jpg",
+    "scene_4.jpg",
+    "scene_5.jpg",
+]
+MotionType = Literal["zoom_in", "zoom_out", "pan_right", "pan_left", "shake_angry"]
+
+
+class TopicImageSpec(BaseModel):
+    filename: Literal["scene_1.jpg", "scene_2.jpg", "scene_3.jpg", "scene_4.jpg", "scene_5.jpg"]
+    prompt: str = Field(description="Detailed 9:16 3D cartoon scene prompt in English with NO text/watermarks.")
+
+
+class CutSpec(BaseModel):
+    image_key: ImageKey
+    motion: MotionType
+    weight: float = Field(ge=0.7, le=1.8, description="Relative duration weight around 1.0.")
+
+
+class EpisodeDraft(BaseModel):
+    topic: str = Field(description="Fresh curiosity question in Hebrew.")
+    hook_title: str = Field(description="Punchy 4-6 word Hebrew hook banner.")
+    script: str = Field(description="120-145 word spoken Hebrew script in grumpy sarcastic Dod Wiki style.")
+    caption: str = Field(description="Short funny Hebrew Instagram caption with #תשאלואתדודויקי hashtags.")
+    topic_images: list[TopicImageSpec] = Field(min_length=5, max_length=5)
+    cuts: list[CutSpec] = Field(min_length=10, max_length=12)
+
+
+def setup_logging() -> logging.Logger:
+    log_path = PROJECT_ROOT / "episodes" / "autopilot.log"
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    logger = logging.getLogger("dod_wiki_autopilot")
+    logger.setLevel(logging.INFO)
+    logger.handlers.clear()
+
+    fmt = logging.Formatter("%(asctime)s [%(levelname)s] %(message)s")
+    fh = logging.FileHandler(log_path, encoding="utf-8")
+    fh.setFormatter(fmt)
+    logger.addHandler(fh)
+    if sys.stdout is not None:
+        sh = logging.StreamHandler(sys.stdout)
+        sh.setFormatter(fmt)
+        logger.addHandler(sh)
+    return logger
+
+
+def load_ledger() -> dict:
+    ledger_path = PROJECT_ROOT / "episodes" / "ledger.json"
+    if ledger_path.exists():
+        return json.loads(ledger_path.read_text(encoding="utf-8"))
+    return {"episodes": []}
+
+
+def save_ledger(ledger: dict) -> None:
+    ledger_path = PROJECT_ROOT / "episodes" / "ledger.json"
+    ledger_path.write_text(json.dumps(ledger, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def next_episode_info(ledger: dict) -> tuple[int, str]:
+    episodes = ledger.get("episodes") or []
+    published_slugs = {ep.get("slug") for ep in episodes if ep.get("published")}
+    max_num = max((int(ep.get("episode_number") or 0) for ep in episodes), default=0)
+    num = max_num + 1
+    while f"ep{num:03d}" in published_slugs:
+        num += 1
+    return num, f"ep{num:03d}"
+
+
+def resolve_image_path(slug: str, key: str) -> str:
+    if key in POSE_FILES:
+        return f"brand/poses/{key}"
+    return f"episodes/{slug}/{key}"
+
+
+def generate_episode_json(config: dict, ledger: dict, ep_num: int, slug: str) -> dict:
+    """Ask Gemini script_model to produce a complete, validated episode.json payload."""
+    client = get_client(timeout_ms=120_000)
+    past = [
+        f"- ep {ep.get('episode_number')}: {ep.get('topic')} (hook: {ep.get('hook_title')})"
+        for ep in (ledger.get("episodes") or [])
+        if ep.get("topic")
+    ]
+    past_block = "\n".join(past) if past else "- (none yet)"
+    char_prompt = config["character_prompt"]
+
+    prompt = f"""You are the head comedy writer for 'תשאלו את דוד ויקי' (@ask.dod.wiki), a viral Hebrew Instagram Reels channel.
+Character persona: Grumpy, cynical, sarcastic yet lovable 50-year-old Israeli uncle who acts annoyed that you asked such an obvious question, then explains the real science/psychology/everyday fact brilliantly and hilariously in snappy spoken Israeli Hebrew.
+
+Past episodes (DO NOT repeat or closely overlap these topics):
+{past_block}
+
+Create Episode #{ep_num} (slug: {slug}) following these exact rules:
+1. topic: A fresh, relatable everyday curiosity / psychology / body / science question in Hebrew that everyone wonders about.
+2. hook_title: 4 to 6 punchy Hebrew words ending with ?! or !
+3. script: 120 to 145 Hebrew words (~50-55 seconds when spoken fast). Pure natural spoken Israeli Hebrew ONLY (never mix in Arabic, Russian, or gibberish words; avoid English words unless universally spoken in Hebrew like "אייפון" written in Hebrew letters; no brackets, no stage directions, no emojis, no speaker labels). Start with a sharp impatient hook, explain the real mechanism clearly with comedic punchlines, and end with a short call-to-action asking viewers what annoying truth Dod Wiki should ruin for them tomorrow in the comments.
+4. caption: 2-4 funny lines in Hebrew + CTA + relevant hashtags including #תשאלואתדודויקי #מדע #פסיכולוגיה #עובדות #רילס #הומורישראלי.
+5. topic_images: Exactly 5 entries for filenames scene_1.jpg through scene_5.jpg. Each prompt MUST be in English, describe a vivid vertical 9:16 stylized 3D comedy cartoon scene illustrating that beat of the script (avoid computer screens/signs with text), preserve the exact character look ({char_prompt}) when Dod Wiki appears, and end with: "Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+6. cuts: 10 to 12 fast cuts alternating between brand poses (pose_shocked.jpg, pose_angry.jpg, pose_facepalm.jpg, pose_smug.jpg) and the 5 new scenes (scene_1.jpg .. scene_5.jpg). Cut #1 should be pose_shocked.jpg with motion zoom_in. Every scene_1..scene_5 must appear at least once. Vary motion across zoom_in, zoom_out, pan_right, pan_left, shake_angry, with weights between 0.8 and 1.3.
+"""
+
+    model_name = config.get("autopilot_script_model", "gemini-4-hydrogen")
+    last_err: Exception | None = None
+    draft: EpisodeDraft | None = None
+    for attempt in range(1, 4):
+        interaction = client.interactions.create(
+            model=model_name,
+            input=prompt,
+            response_format={
+                "type": "text",
+                "mime_type": "application/json",
+                "schema": EpisodeDraft.model_json_schema(),
+            },
+        )
+        if not interaction.output_text:
+            last_err = RuntimeError(f"Gemini returned empty text from {model_name} (attempt {attempt})")
+            continue
+        try:
+            candidate = EpisodeDraft.model_validate_json(interaction.output_text)
+            for field_name, val in (
+                ("topic", candidate.topic),
+                ("hook_title", candidate.hook_title),
+                ("script", candidate.script),
+                ("caption", candidate.caption),
+            ):
+                if re.search(r"[\u0600-\u06FF\u0400-\u04FF\u4E00-\u9FFF]", val):
+                    raise ValueError(f"Unexpected non-Hebrew script character in {field_name}: {val!r}")
+                if not re.search(r"[\u0590-\u05FF]", val):
+                    raise ValueError(f"Missing Hebrew text in {field_name}: {val!r}")
+            word_count = len(candidate.script.split())
+            if word_count < 85 or word_count > 180:
+                raise ValueError(f"Script word count {word_count} outside safe range [85, 180]")
+            draft = candidate
+            break
+        except Exception as exc:
+            last_err = exc
+    if draft is None:
+        raise RuntimeError(f"Failed to generate valid Hebrew episode after 3 attempts: {last_err}")
+
+    # Ensure all 5 scene files exist in topic_images cleanly
+    prompts_by_file = {item.filename: item.prompt for item in draft.topic_images}
+    topic_images = [
+        {"path": f"episodes/{slug}/{fname}", "prompt": prompts_by_file[fname]}
+        for fname in SCENE_FILES
+    ]
+    cuts = [
+        {
+            "image": resolve_image_path(slug, c.image_key),
+            "motion": c.motion,
+            "weight": round(float(c.weight), 2),
+        }
+        for c in draft.cuts
+    ]
+
+    return {
+        "episode_number": ep_num,
+        "slug": slug,
+        "mode": "image_animated",
+        "topic": draft.topic.strip(),
+        "hook_title": draft.hook_title.strip(),
+        "speed_factor": 1.04,
+        "audio_delay_s": 0.35,
+        "tail_s": 0.80,
+        "script": draft.script.strip(),
+        "caption": draft.caption.strip(),
+        "topic_images": topic_images,
+        "cuts": cuts,
+    }
+
+
+def trigger_zapier_webhook(webhook_url: str, payload: dict) -> dict:
+    resp = requests.post(webhook_url, json=payload, timeout=30)
+    if not resp.ok:
+        raise RuntimeError(f"Zapier webhook failed ({resp.status_code}): {resp.text[:500]}")
+    try:
+        return resp.json()
+    except ValueError:
+        return {"raw": resp.text}
+
+
+def cleanup_heavy_media(ep_dir: Path) -> list[str]:
+    removed = []
+    for pattern in ("*.mp4", "*.wav", "*.jpg", "*.png"):
+        for f in ep_dir.glob(pattern):
+            f.unlink()
+            removed.append(f.name)
+    return removed
+
+
+def resolve_webhook_url(config: dict) -> str:
+    """Resolve the Zapier Catch Hook URL from process env, Windows User registry, or local config."""
+    url = os.environ.get("ZAPIER_DOD_WIKI_WEBHOOK_URL") or config.get("zapier_publish_webhook_url")
+    if url:
+        return url
+    if sys.platform == "win32":
+        try:
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Environment") as k:
+                val, _ = winreg.QueryValueEx(k, "ZAPIER_DOD_WIKI_WEBHOOK_URL")
+                if val:
+                    os.environ["ZAPIER_DOD_WIKI_WEBHOOK_URL"] = val
+                    return val
+        except OSError:
+            pass
+    raise RuntimeError("ZAPIER_DOD_WIKI_WEBHOOK_URL environment variable is not set.")
+
+
+def write_status_report(status: str, details: list[str]) -> None:
+    report_path = PROJECT_ROOT / "episodes" / "latest_status.md"
+    now_str = datetime.now(ZoneInfo("Asia/Jerusalem")).strftime("%Y-%m-%d %H:%M:%S %Z")
+    body = f"# Dod Wiki Autopilot — {status}\n\n- **Updated:** `{now_str}`\n" + "\n".join(
+        f"- {line}" for line in details
+    ) + "\n"
+    report_path.write_text(body, encoding="utf-8")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Daily automated Dod Wiki Reel producer & publisher.")
+    parser.add_argument("--dry-run", action="store_true", help="Verify pipeline and webhook dry_run without publishing.")
+    parser.add_argument("--skip-media", action="store_true", help="With --dry-run, skip TTS/image/FFmpeg/Cloudinary.")
+    parser.add_argument("--force", action="store_true", help="Run even if an episode was already published today.")
+    args = parser.parse_args()
+
+    if args.skip_media and not args.dry_run:
+        parser.error("--skip-media can only be used together with --dry-run.")
+
+    logger = setup_logging()
+    lock_path = PROJECT_ROOT / "episodes" / ".autopilot.lock"
+    if lock_path.exists():
+        age_s = datetime.now().timestamp() - lock_path.stat().st_mtime
+        if age_s < 7200:
+            logger.warning("Existing lock file found at %s (age %.0fs); refusing concurrent run.", lock_path, age_s)
+            return 1
+        logger.warning("Removing stale lock file at %s (age %.0fs).", lock_path, age_s)
+        lock_path.unlink()
+
+    lock_path.write_text(str(datetime.now(ZoneInfo("Asia/Jerusalem")).isoformat()), encoding="utf-8")
+    try:
+        config = load_config()
+        webhook_url = resolve_webhook_url(config)
+
+        today_il = datetime.now(ZoneInfo("Asia/Jerusalem")).date().isoformat()
+        ledger = load_ledger()
+
+        if not args.dry_run and not args.force:
+            already = [
+                ep for ep in (ledger.get("episodes") or [])
+                if ep.get("published") and ep.get("published_date") == today_il
+            ]
+            if already:
+                slug_done = already[-1].get("slug")
+                logger.info("Episode %s already published for %s; skipping.", slug_done, today_il)
+                return 0
+
+        ep_num, slug = next_episode_info(ledger)
+        ep_dir = PROJECT_ROOT / "episodes" / slug
+        ep_dir.mkdir(parents=True, exist_ok=True)
+        ep_json_path = ep_dir / "episode.json"
+
+        logger.info("Starting %s (episode #%d, dry_run=%s)", slug, ep_num, args.dry_run)
+        episode = generate_episode_json(config, ledger, ep_num, slug)
+        ep_json_path.write_text(json.dumps(episode, ensure_ascii=False, indent=2), encoding="utf-8")
+        logger.info("Generated %s: topic=%r | hook=%r", ep_json_path.name, episode["topic"], episode["hook_title"])
+
+        if args.dry_run and args.skip_media:
+            wh_res = trigger_zapier_webhook(
+                webhook_url,
+                {"dry_run": True, "episode_slug": slug, "episode_number": ep_num},
+            )
+            logger.info("Dry-run webhook OK: %s", wh_res)
+            write_status_report(
+                "DRY-RUN OK",
+                [
+                    f"Episode draft: `{slug}` — {episode['topic']}",
+                    f"Hook: {episode['hook_title']}",
+                    f"Zapier webhook dry-run response: `{json.dumps(wh_res, ensure_ascii=False)}`",
+                ],
+            )
+            return 0
+
+        produce_script = SCRIPT_DIR / "produce_episode.py"
+        logger.info("Running produce_episode.py for %s...", slug)
+        py_cli = Path(sys.executable).with_name("python.exe")
+        py_bin = str(py_cli) if py_cli.exists() else sys.executable
+        run_kwargs = {
+            "cwd": str(PROJECT_ROOT),
+            "capture_output": True,
+            "text": True,
+            "encoding": "utf-8",
+            "errors": "replace",
+        }
+        if sys.platform == "win32":
+            run_kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
+        proc = subprocess.run(
+            [py_bin, str(produce_script), "--episode-dir", str(ep_dir)],
+            **run_kwargs,
+        )
+        if proc.stdout:
+            logger.info("produce_episode stdout:\n%s", proc.stdout.strip())
+        if proc.returncode != 0:
+            raise RuntimeError(f"produce_episode.py failed ({proc.returncode}):\n{proc.stderr[-1500:]}")
+
+        final_mp4 = ep_dir / "final_reel.mp4"
+        _, ffprobe_bin = find_ffmpeg_tools()
+        duration_s = round(get_media_duration(ffprobe_bin, final_mp4), 2)
+
+        if args.dry_run:
+            wh_res = trigger_zapier_webhook(
+                webhook_url,
+                {"dry_run": True, "episode_slug": slug, "episode_number": ep_num},
+            )
+            logger.info("Dry-run rendered %s (%.2fs) & webhook OK: %s", final_mp4, duration_s, wh_res)
+            write_status_report(
+                "DRY-RUN RENDERED",
+                [
+                    f"Episode: `{slug}` ({duration_s:.2f}s) — {episode['topic']}",
+                    f"Local MP4: `{final_mp4}`",
+                    f"Zapier webhook dry-run: `{json.dumps(wh_res, ensure_ascii=False)}`",
+                ],
+            )
+            return 0
+
+        logger.info("Uploading %s to Cloudinary...", final_mp4.name)
+        cloud_res = upload_video(
+            final_mp4,
+            config["cloudinary_cloud_name"],
+            config["cloudinary_upload_preset"],
+        )
+        (ep_dir / "cloudinary.json").write_text(json.dumps(cloud_res, ensure_ascii=False, indent=2), encoding="utf-8")
+        secure_url = cloud_res["secure_url"]
+        logger.info("Uploaded to Cloudinary: %s", secure_url)
+
+        wh_payload = {
+            "video_url": secure_url,
+            "caption": episode["caption"],
+            "episode_slug": slug,
+            "episode_number": ep_num,
+            "topic": episode["topic"],
+            "hook_title": episode["hook_title"],
+        }
+        wh_res = trigger_zapier_webhook(webhook_url, wh_payload)
+        logger.info("Triggered Zapier publisher webhook: %s", wh_res)
+
+        entry = {
+            "episode_number": ep_num,
+            "slug": slug,
+            "mode": episode["mode"],
+            "topic": episode["topic"],
+            "hook_title": episode["hook_title"],
+            "duration_seconds": duration_s,
+            "output_mp4": f"episodes/{slug}/final_reel.mp4",
+            "cloudinary_url": secure_url,
+            "published_date": today_il,
+            "zapier_request_id": wh_res.get("request_id") or wh_res.get("id"),
+            "status": "published_via_zapier",
+            "published": True,
+        }
+        episodes = ledger.setdefault("episodes", [])
+        existing_idx = next((i for i, x in enumerate(episodes) if x.get("slug") == slug), None)
+        if existing_idx is not None:
+            episodes[existing_idx] = entry
+        else:
+            episodes.append(entry)
+        save_ledger(ledger)
+
+        removed = cleanup_heavy_media(ep_dir)
+        logger.info("Cleaned heavy local files: %s", removed)
+
+        write_status_report(
+            "PUBLISHED VIA ZAPIER",
+            [
+                f"Episode: `{slug}` (#{ep_num}, {duration_s:.2f}s)",
+                f"Topic: {episode['topic']}",
+                f"Hook: {episode['hook_title']}",
+                f"Cloudinary URL: {secure_url}",
+                f"Zapier webhook response: `{json.dumps(wh_res, ensure_ascii=False)}`",
+                f"Zapier workflow runs: https://zapier.com/workflow/{config.get('zapier_workflow_id', '')}",
+            ],
+        )
+        return 0
+    except Exception as exc:
+        logger.exception("Autopilot run failed: %s", exc)
+        write_status_report("FAILED", [f"Error: `{exc}`", "Check `episodes/autopilot.log` for details."])
+        return 1
+    finally:
+        if lock_path.exists():
+            lock_path.unlink()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

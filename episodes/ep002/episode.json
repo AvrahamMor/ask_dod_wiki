@@ -1,0 +1,91 @@
+{
+  "episode_number": 2,
+  "slug": "ep002",
+  "mode": "image_animated",
+  "topic": "למה אתה נכנס לחדר ושוכח בשנייה למה באת?",
+  "hook_title": "למה שכחת למה נכנסת לחדר?!",
+  "speed_factor": 1.04,
+  "audio_delay_s": 0.35,
+  "tail_s": 0.8,
+  "script": "נו באמת, זה קרה לך היום כבר שלוש פעמים ואתה עדיין בטוח שהזיכרון שלך גמור? תירגע, זה לא הגיל, זה פשוט שהמוח שלך מתנהג כמו סלקטור עצלן במועדון. תקשיב טוב, לפסיכולוגים יש לזה שם מדעי אמיתי לגמרי, אפקט הדלת. ברגע שאתה קם מהספה בסלון עם משימה ברורה בראש והולך לכיוון המטבח, הכול עובד מצוין. אבל בשנייה שהרגל שלך עוברת את משקוף הדלת, המוח העצלן שלך מחליט שעברת לסצנה חדשה לגמרי בסרט. ואז מה הגאון הזה עושה? הוא לוחץ על כפתור מחיקה, זורק את המטרה שלך לפח, ומפנה מקום בזיכרון לנתונים החדשים במטבח. בקיצור, המשקוף פשוט עשה לך אתחול מחדש כאילו אתה מחשב תקוע משנות התשעים. רוצה להיזכר מה חיפשת? תחזור צעד אחורה לסלון, המוח יקלוט את הסביבה וישחזר את הקובץ. איזו אמת מעצבנת אתם רוצים שדוד ויקי יהרוס לכם מחר? כתבו לי למטה בתגובות.",
+  "caption": "עמדת באמצע המטבח ובהית במקרר כמו פסל? זה לא הגיל, זה אפקט הדלת שמנקה לך את הראש בלי לשאול רשות. תייגו חבר שתמיד שוכח למה הוא קם מהספה וכתבו לי בתגובות איזו תעלומה מעצבנת דוד ויקי יפתור מחר! #תשאלואתדודויקי #מדע #פסיכולוגיה #עובדות #רילס #הומורישראלי",
+  "topic_images": [
+    {
+      "path": "episodes/ep002/scene_1.jpg",
+      "prompt": "Grumpy, cynical, impatient middle-aged Israeli uncle cartoon caricature matching the exact character in the reference image: balding crown with wild graying side hair, thick bushy eyebrows, half-lidded sarcastic eyes, big comedic nose, crooked black glasses, scruffy stubble, rumpled mustard-yellow polo shirt, vibrant stylized 3D cartoon look, teal-blue and warm golden-amber lighting. He stands bewildered in the middle of a cozy kitchen in front of an open glowing refrigerator, scratching his balding head with a comical blank look as an empty faint cloud floats above him. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    },
+    {
+      "path": "episodes/ep002/scene_2.jpg",
+      "prompt": "Grumpy, cynical, impatient middle-aged Israeli uncle cartoon caricature matching the exact character in the reference image: balding crown with wild graying side hair, thick bushy eyebrows, half-lidded sarcastic eyes, big comedic nose, crooked black glasses, scruffy stubble, rumpled mustard-yellow polo shirt, vibrant stylized 3D cartoon look, teal-blue and warm golden-amber lighting. Inside a whimsical giant pink glowing cartoon brain, a lazy muscular cartoon bouncer in sunglasses stands behind a red velvet rope casually blocking a bright golden lightbulb idea, while Dod Wiki stands beside him pointing furiously with an annoyed grimace. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    },
+    {
+      "path": "episodes/ep002/scene_3.jpg",
+      "prompt": "Grumpy, cynical, impatient middle-aged Israeli uncle cartoon caricature matching the exact character in the reference image: balding crown with wild graying side hair, thick bushy eyebrows, half-lidded sarcastic eyes, big comedic nose, crooked black glasses, scruffy stubble, rumpled mustard-yellow polo shirt, vibrant stylized 3D cartoon look, teal-blue and warm golden-amber lighting. He is mid-stride stepping through a wooden doorway between a living room and a kitchen; the doorway shimmers with magical teal and amber portal sparks while a glowing golden memory orb pops right out of the top of his head and vanishes in a puff of smoke. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    },
+    {
+      "path": "episodes/ep002/scene_4.jpg",
+      "prompt": "Grumpy, cynical, impatient middle-aged Israeli uncle cartoon caricature matching the exact character in the reference image: balding crown with wild graying side hair, thick bushy eyebrows, half-lidded sarcastic eyes, big comedic nose, crooked black glasses, scruffy stubble, rumpled mustard-yellow polo shirt, vibrant stylized 3D cartoon look, teal-blue and warm golden-amber lighting. Inside a retro cartoon brain control room, a sleepy goofy little brain worker presses a huge glossy red button on a console and tosses glowing memory spheres into a metal trash bin while Dod Wiki watches with wide outraged eyes and raised hands. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    },
+    {
+      "path": "episodes/ep002/scene_5.jpg",
+      "prompt": "Grumpy, cynical, impatient middle-aged Israeli uncle cartoon caricature matching the exact character in the reference image: balding crown with wild graying side hair, thick bushy eyebrows, half-lidded sarcastic eyes, big comedic nose, crooked black glasses, scruffy stubble, rumpled mustard-yellow polo shirt, vibrant stylized 3D cartoon look, teal-blue and warm golden-amber lighting. He takes one comical step backward through the doorway into the living room with a smug knowing grin and raised eyebrows as a bright glowing golden lightbulb pops sharply back into existence above his head. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    }
+  ],
+  "cuts": [
+    {
+      "image": "brand/poses/pose_shocked.jpg",
+      "motion": "zoom_in",
+      "weight": 0.9
+    },
+    {
+      "image": "episodes/ep002/scene_1.jpg",
+      "motion": "zoom_out",
+      "weight": 1.1
+    },
+    {
+      "image": "brand/poses/pose_angry.jpg",
+      "motion": "shake_angry",
+      "weight": 0.9
+    },
+    {
+      "image": "episodes/ep002/scene_2.jpg",
+      "motion": "pan_right",
+      "weight": 1.2
+    },
+    {
+      "image": "brand/poses/pose_facepalm.jpg",
+      "motion": "zoom_in",
+      "weight": 0.8
+    },
+    {
+      "image": "episodes/ep002/scene_3.jpg",
+      "motion": "pan_left",
+      "weight": 1.2
+    },
+    {
+      "image": "brand/poses/pose_angry.jpg",
+      "motion": "shake_angry",
+      "weight": 0.9
+    },
+    {
+      "image": "episodes/ep002/scene_4.jpg",
+      "motion": "zoom_in",
+      "weight": 1.3
+    },
+    {
+      "image": "brand/poses/pose_smug.jpg",
+      "motion": "zoom_out",
+      "weight": 1.0
+    },
+    {
+      "image": "episodes/ep002/scene_5.jpg",
+      "motion": "pan_right",
+      "weight": 1.2
+    },
+    {
+      "image": "brand/poses/pose_smug.jpg",
+      "motion": "zoom_in",
+      "weight": 0.9
+    }
+  ]
+}

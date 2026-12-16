@@ -1,0 +1,45 @@
+{
+  "episodes": [
+    {
+      "episode_number": 1,
+      "slug": "ep001",
+      "mode": "video",
+      "topic": "למה הקול שלך בהקלטה נשמע לך כל כך מוזר?",
+      "hook_title": "למה הקול שלך נשמע מוזר?!",
+      "duration_seconds": 28.38,
+      "output_mp4": "episodes/ep001/final_reel.mp4",
+      "status": "archived_expensive_pilot",
+      "published": false
+    },
+    {
+      "episode_number": 1,
+      "slug": "ep001_v2",
+      "mode": "image_animated",
+      "topic": "למה הקול שלך בהקלטה נשמע לך כל כך מוזר?",
+      "hook_title": "למה הקול שלך נשמע כזה מזעזע?!",
+      "duration_seconds": 54.57,
+      "output_mp4": "episodes/ep001_v2/final_reel.mp4",
+      "cloudinary_url": "https://res.cloudinary.com/cuewjkrt/video/upload/v1797373838/dod_wiki_reels/y2h5x4pmf8p5jm2cvyfn.mp4",
+      "instagram_media_id": "18053457677821085",
+      "permalink": "https://www.instagram.com/reel/Dg_Hez-Bv26/",
+      "status": "published",
+      "published": true
+    },
+    {
+      "episode_number": 2,
+      "slug": "ep002",
+      "mode": "image_animated",
+      "topic": "למה אתה נכנס לחדר ושוכח בשנייה למה באת?",
+      "hook_title": "למה שכחת למה נכנסת לחדר?!",
+      "duration_seconds": 49.86,
+      "output_mp4": "episodes/ep002/final_reel.mp4",
+      "cloudinary_url": "https://res.cloudinary.com/cuewjkrt/video/upload/v1797411123/dod_wiki_reels/fvpjjzgbndtsfucwfbdj.mp4",
+      "instagram_media_id": "17918841030481980",
+      "permalink": "https://www.instagram.com/reel/DhAN7fJBbQP/",
+      "published_date": "2026-12-16",
+      "zapier_request_id": "01a27e0d-3727-560e-f4e0-0a6c25bd3e78",
+      "status": "published",
+      "published": true
+    }
+  ]
+}

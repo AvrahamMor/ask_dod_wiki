@@ -1,0 +1,20 @@
+{
+  "brand_name": "תשאלו את דוד ויקי",
+  "instagram_handle": "ask.dod.wiki",
+  "instagram_page_id": "17841450981020700",
+  "voice_id": "voice_vnwc175kvpxm",
+  "voice_id_mild": "voice_x26ewa21f8i4",
+  "voice_model": "gemini-3.8-flash-tts",
+  "image_model": "gemini-3.1-flash-lite-image",
+  "video_model": "gemini-omni-1.2-flash",
+  "script_model": "gemini-3.5-flash-lite",
+  "transcribe_model": "gemini-3.5-transcribe",
+  "music_model": "lyria-3-clip-preview",
+  "logo_path": "brand/dod_wiki_logo.jpg",
+  "theme_music_path": "brand/dod_wiki_theme.mp3",
+  "poses_dir": "brand/poses",
+  "cloudinary_cloud_name": "cuewjkrt",
+  "cloudinary_upload_preset": "dod_wiki_upload",
+  "zapier_workflow_id": "01a27e04-fdc1-7332-a0ac-cc63ef26701d",
+  "character_prompt": "Grumpy, cynical, impatient middle-aged Israeli uncle cartoon caricature matching the exact character in the reference image: balding crown with wild graying side hair, thick bushy eyebrows, half-lidded sarcastic eyes, big comedic nose, crooked black glasses, scruffy stubble, rumpled mustard-yellow polo shirt, vibrant stylized 3D cartoon look, teal-blue and warm golden-amber lighting."
+}

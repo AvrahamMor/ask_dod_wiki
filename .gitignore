@@ -1,0 +1,24 @@
+# Secrets & local files
+.env
+.env.*
+*.local.json
+brand/profile_setup.md
+
+# Heavy generated media & transient runtime logs
+episodes/**/*.mp4
+episodes/**/*.wav
+episodes/**/*.jpg
+episodes/**/*.png
+episodes/**/transcribe_dump.json
+episodes/autopilot.log
+episodes/.autopilot.lock
+episodes/latest_status.md
+episodes/ep001/transcript.txt
+
+# Python & Node artifacts
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+.next/
+.vercel/

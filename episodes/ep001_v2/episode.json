@@ -1,0 +1,76 @@
+{
+  "episode_number": 1,
+  "slug": "ep001_v2",
+  "mode": "image_animated",
+  "topic": "למה הקול שלך בהקלטה נשמע לך כל כך מוזר?",
+  "hook_title": "למה הקול שלך נשמע כזה מזעזע?!",
+  "speed_factor": 1.04,
+  "audio_delay_s": 0.35,
+  "tail_s": 0.80,
+  "script": "תגיד לי, שמעת פעם את עצמך בהודעה קולית בוואטסאפ, ובא לך לקבור את הטלפון באדמה?! שלוש שניות של בושה טהורה! איכס, מי זה הדביל הזה?! אה רגע, זה אתה! אז תפסיק להאשים את האייפון, המיקרופון שלך עובד מצוין. הבעיה היא לא הטלפון, הבעיה היא המוח שלך שעובד עליך! כשאתה מקליט, הקול שלך עובר רק דרך האוויר עד למיקרופון. ומצטער לשבור לך את הלב, ככה בדיוק כל שאר העולם שומע אותך כל יום! אבל כשאתה מדבר ברגיל? הגוף שלך מרמה אותך. הקול לא יוצא רק מהפה, הוא מרעיד לך את הלסת ואת עצמות הגולגולת ישר לתוך האוזן הפנימית. והגולגולת הזאת? היא כמו רמקול פרטי בתוך הראש, שמוסיף לו באס עמוק, חם ומזויף שלא קיים במציאות! בקיצור, כל החיים היית בטוח שיש לך קול של שדרן רדיו — כשבפועל זה קצת יותר לכיוון של צפצפה. נו, איזו עוד אמת מעצבנת שתרצה שדוד ויקי יהרוס לך מחר? כתוב בתגובות, יאללה!",
+  "caption": "תודה שחשבת שיש לך קול של שדרן רדיו 😂🎙️\n\nאיזו עוד אמת מעצבנת שדוד ויקי יהרוס לך מחר? תכתוב בתגובות 👇\n\n#תשאלואתדודויקי #עובדות #מדע #פסיכולוגיה #רילס #הומורישראלי",
+  "topic_images": [
+    {
+      "path": "episodes/ep001_v2/scene_phone_cringe.jpg",
+      "prompt": "Close-up yelling at smartphone with red sound ripples"
+    },
+    {
+      "path": "episodes/ep001_v2/scene_air_waves.jpg",
+      "prompt": "Side-view cyan sound waves traveling through air into phone"
+    },
+    {
+      "path": "episodes/ep001_v2/scene_skull_bass.jpg",
+      "prompt": "Translucent X-ray skull showing golden bass vibrations to inner ear"
+    }
+  ],
+  "cuts": [
+    {
+      "image": "brand/poses/pose_shocked.jpg",
+      "motion": "zoom_in",
+      "start_s": 0.0,
+      "end_s": 6.1
+    },
+    {
+      "image": "episodes/ep001_v2/scene_phone_cringe.jpg",
+      "motion": "shake_angry",
+      "start_s": 6.1,
+      "end_s": 11.1
+    },
+    {
+      "image": "brand/poses/pose_angry.jpg",
+      "motion": "zoom_in",
+      "start_s": 11.1,
+      "end_s": 18.1
+    },
+    {
+      "image": "episodes/ep001_v2/scene_air_waves.jpg",
+      "motion": "pan_right",
+      "start_s": 18.1,
+      "end_s": 26.1
+    },
+    {
+      "image": "brand/poses/pose_facepalm.jpg",
+      "motion": "zoom_out",
+      "start_s": 26.1,
+      "end_s": 29.7
+    },
+    {
+      "image": "episodes/ep001_v2/scene_skull_bass.jpg",
+      "motion": "zoom_in",
+      "start_s": 29.7,
+      "end_s": 42.3
+    },
+    {
+      "image": "brand/poses/pose_angry.jpg",
+      "motion": "shake_angry",
+      "start_s": 42.3,
+      "end_s": 48.2
+    },
+    {
+      "image": "brand/poses/pose_smug.jpg",
+      "motion": "zoom_out",
+      "start_s": 48.2,
+      "end_s": 55.0
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "episode_number": 1,
+  "slug": "ep001",
+  "topic": "למה הקול שלך בהקלטה נשמע לך כל כך מוזר?",
+  "hook_title": "למה הקול שלך נשמע מוזר?!",
+  "script": "שמעת פעם את עצמך בהודעה קולית בוואטסאפ, ורצית לזרוק את הטלפון מהחלון? תירגע, המיקרופון שלך בסדר גמור. כשמקליטים אותך, הקול עובר רק דרך האוויר, אז מצטער לאכזב — ככה בדיוק כולם שומעים אותך. אבל כשאתה מדבר ברגיל, הקול רועד גם בתוך עצמות הגולגולת ישר לאוזן, ומוסיף לו עומק מזויף. בקיצור, חשבת שאתה שדרן רדיו — ובמציאות? קצת פחות. איזו עוד אמת כואבת לבדוק? כתוב בתגובות!",
+  "tts_style": "lively, fast-paced, sarcastic, witty Israeli comedy Shorts host, energetic punchy comedic timing, expressive emphasis",
+  "caption": "מצטער לבאס, אבל ככה באמת שומעים אותך בוואטסאפ 😂🎙️\n\nאיזו עוד שאלה מעצבנת דוד ויקי צריך לבדוק מחר? תכתבו בתגובות 👇\n\n#תשאלואתדודויקי #עובדות #מדע #פסיכולוגיה #רילס #הומורישראלי",
+  "scenes": [
+    {
+      "duration": 10,
+      "prompt": "Stylized 3D comedy cartoon animation in 9:16 vertical format. The grumpy, balding Israeli uncle character from the reference image (wild graying side hair, big comedic nose, crooked black glasses, scruffy stubble, rumpled mustard-yellow polo shirt) sits on a sunny Tel Aviv balcony couch holding a smartphone near his ear, listening to a voice message and cringing in horrified disgust and sarcastic annoyance, rolling his eyes and gesturing dramatically with his hand while holding his small clear glass of black coffee. Vibrant teal-blue and warm golden-amber lighting, expressive smooth character animation. Silent visual scene only: NO spoken dialogue, NO text, NO subtitles."
+    },
+    {
+      "duration": 10,
+      "prompt": "Stylized 3D comedy cartoon science explainer animation in 9:16 vertical format matching the character and art style of the reference image. First, glowing cyan sound ripples travel cleanly through the air from the cartoon uncle's mouth into a floating smartphone microphone. Then the camera zooms smoothly into a comical glowing translucent X-ray view of the grumpy cartoon uncle's head, showing thick warm golden bass sound waves bouncing and vibrating inside his skull bones directly into his inner ear. Vibrant teal and golden-amber lighting. Silent visual scene only: NO spoken dialogue, NO text, NO subtitles."
+    },
+    {
+      "duration": 10,
+      "prompt": "Stylized 3D comedy cartoon animation in 9:16 vertical format. The grumpy, balding Israeli uncle character from the reference image (wild graying side hair, big nose, crooked black glasses, mustard-yellow polo shirt) leans forward dramatically toward a shiny vintage radio announcer microphone like an overconfident radio host, then abruptly stops, drops his shoulders, shrugs sarcastically with one raised eyebrow, and takes a smug sip from his small glass of black coffee as a glowing yellow lightbulb with a question mark pops playfully next to his head. Vibrant teal and warm amber studio lighting. Silent visual scene only: NO spoken dialogue, NO text, NO subtitles."
+    }
+  ]
+}
