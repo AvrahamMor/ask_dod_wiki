@@ -24,7 +24,7 @@ export function HourlyPerformanceChart({
         <div className="flex items-center gap-3">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-sm bg-amber-400" />
-            שעת אוטופיילוט (10:00)
+            שעת אוטופיילוט (09:00)
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-sm bg-cyan-400" />
@@ -41,7 +41,7 @@ export function HourlyPerformanceChart({
               ? bucket.episodes_count + bucket.avg_engagement
               : 0;
           const heightPct = bucket.episodes_count > 0 ? Math.max(16, Math.round((metricVal / maxVal) * 100)) : 6;
-          const isAutopilotHour = bucket.hour === 10;
+          const isAutopilotHour = bucket.hour === 9;
           const isBest = bestHour === bucket.hour && bucket.episodes_count > 0;
 
           let barColor = "bg-slate-800/70";

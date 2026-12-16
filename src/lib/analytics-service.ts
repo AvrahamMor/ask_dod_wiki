@@ -22,7 +22,7 @@ const DEFAULT_CHANNEL: ChannelMeta = {
   youtube_subscribers: 0,
   tiktok_connected: false,
   tiktok_followers: 0,
-  autopilot_schedule: "10:00 Asia/Jerusalem",
+  autopilot_schedule: "09:00 Asia/Jerusalem",
   last_synced_at: null,
   insights_permission_status: "blocked_by_zapier_scope",
 };
