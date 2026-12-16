@@ -2,6 +2,8 @@
 .env
 .env.*
 *.local.json
+firebase-key.json
+*firebase-adminsdk*.json
 brand/profile_setup.md
 
 # Heavy generated media & transient runtime logs
@@ -22,3 +24,5 @@ __pycache__/
 node_modules/
 .next/
 .vercel/
+next-env.d.ts
+*.tsbuildinfo

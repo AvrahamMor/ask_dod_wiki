@@ -11,7 +11,7 @@ Intended to be launched daily at 10:00 (Asia/Jerusalem) via Windows Task Schedul
 """
 
 import argparse
-from datetime import datetime
+from datetime import datetime, timezone
 import json
 import logging
 import os
@@ -31,6 +31,7 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 from produce_episode import find_ffmpeg_tools, get_client, get_media_duration, load_config  # noqa: E402
+from sync_firestore import sync_all  # noqa: E402
 from upload_cloudinary import upload_video  # noqa: E402
 
 POSE_FILES = (
@@ -406,6 +407,7 @@ def main() -> int:
             "output_mp4": f"episodes/{slug}/final_reel.mp4",
             "cloudinary_url": secure_url,
             "published_date": today_il,
+            "published_at": datetime.now(timezone.utc).isoformat(),
             "zapier_request_id": wh_res.get("request_id") or wh_res.get("id"),
             "status": "published_via_zapier",
             "published": True,
@@ -421,6 +423,15 @@ def main() -> int:
         removed = cleanup_heavy_media(ep_dir)
         logger.info("Cleaned heavy local files: %s", removed)
 
+        sync_note = "not attempted"
+        try:
+            sync_res = sync_all(create_snapshot=True)
+            sync_note = json.dumps(sync_res, ensure_ascii=False)
+            logger.info("Synced episode to Firestore dashboard: %s", sync_note)
+        except Exception as sync_exc:
+            sync_note = f"non-fatal error: {sync_exc}"
+            logger.warning("Firestore dashboard sync failed (non-fatal): %s", sync_exc)
+
         write_status_report(
             "PUBLISHED VIA ZAPIER",
             [
@@ -430,6 +441,7 @@ def main() -> int:
                 f"Cloudinary URL: {secure_url}",
                 f"Zapier webhook response: `{json.dumps(wh_res, ensure_ascii=False)}`",
                 f"Zapier workflow runs: https://zapier.com/workflow/{config.get('zapier_workflow_id', '')}",
+                f"Dashboard sync: `{sync_note}`",
             ],
         )
         return 0
