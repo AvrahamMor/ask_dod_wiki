@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Daily unattended runner for 'תשאלו את דוד ויקי' (@ask.dod.wiki).
-Intended to be launched daily at 10:00 (Asia/Jerusalem) via Windows Task Scheduler:
+Intended to be launched daily at 09:00 (Asia/Jerusalem) via Windows Task Scheduler:
   1) Picks the next episode number & a fresh topic avoiding episodes/ledger.json history
   2) Generates episodes/epNNN/episode.json using Gemini structured output
   3) Produces final_reel.mp4 via scripts/produce_episode.py
