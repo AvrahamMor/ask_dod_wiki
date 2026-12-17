@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Upload and immediately publish a rendered YouTube Short via Buffer's GraphQL & TUS APIs.
+Upload and immediately publish rendered Shorts / TikTok videos via Buffer's GraphQL & TUS APIs.
 Reads BUFFER_API_KEY from the process environment or Windows User registry.
 """
 
@@ -186,6 +186,16 @@ def build_youtube_short_description(caption: str) -> str:
     return f"{base}\n\n#Shorts"
 
 
+def build_tiktok_caption(caption: str) -> str:
+    """Adapt an episode caption cleanly for TikTok discovery."""
+    base = (caption or "תשאלו את דוד ויקי! #תשאלואתדודויקי").strip()
+    base = re.sub(r"#רילס\b", "#טיקטוקישראל", base)
+    extra = [tag for tag in ("#טיקטוקישראל", "#פוריו", "#fyp") if tag not in base.lower()]
+    if extra:
+        base = f"{base} {' '.join(extra)}"
+    return base[:2200]
+
+
 def extract_youtube_video_id(url: str | None) -> str | None:
     """Extract the 11-char YouTube video ID from any youtube.com or youtu.be URL."""
     if not url:
@@ -202,28 +212,30 @@ def extract_youtube_video_id(url: str | None) -> str | None:
     return None
 
 
-def publish_youtube_short(
+def _resolve_asset_id(
     video_path: Path | None,
-    channel_id: str,
     organization_id: str,
-    title: str,
-    description: str,
+    api_key: str,
+    asset_id: str | None,
+) -> str:
+    if asset_id:
+        return asset_id
+    if not video_path:
+        raise ValueError("Either video_path or asset_id must be provided.")
+    asset_info = upload_video_to_buffer(video_path, organization_id, api_key)
+    return str(asset_info["id"])
+
+
+def _create_and_wait_buffer_post(
+    api_key: str,
+    post_input: dict[str, Any],
     *,
-    api_key: str | None = None,
-    asset_id: str | None = None,
-    category_id: str = "23",
+    platform_label: str,
     publish_timeout_s: int = 240,
 ) -> dict[str, Any]:
-    """Upload a video (unless asset_id is supplied) and immediately publish it as a public YouTube Short via Buffer."""
-    tok = api_key or resolve_buffer_api_key()
-    if not asset_id:
-        if not video_path:
-            raise ValueError("Either video_path or asset_id must be provided.")
-        asset_info = upload_video_to_buffer(video_path, organization_id, tok)
-        asset_id = str(asset_info["id"])
-
+    """Run Buffer createPost mutation and wait until status reaches sent or error."""
     mutation = """
-    mutation CreateYouTubeShort($input: CreatePostInput!) {
+    mutation CreateBufferPost($input: CreatePostInput!) {
       createPost(input: $input) {
         ... on PostActionSuccess {
           post {
@@ -245,33 +257,11 @@ def publish_youtube_short(
       }
     }
     """
-    variables = {
-        "input": {
-            "channelId": channel_id,
-            "text": description,
-            "schedulingType": "automatic",
-            "mode": "shareNow",
-            "needsApproval": False,
-            "assets": [{"video": {"id": asset_id, "metadata": {"title": title}}}],
-            "metadata": {
-                "youtube": {
-                    "title": title,
-                    "type": "short",
-                    "categoryId": category_id,
-                    "privacy": "public",
-                    "madeForKids": False,
-                    "notifySubscribers": True,
-                    "embeddable": True,
-                }
-            },
-        }
-    }
-
-    res = _graphql(tok, mutation, variables, timeout=60)
+    res = _graphql(api_key, mutation, {"input": post_input}, timeout=60)
     payload = res.get("createPost") or {}
     post = payload.get("post")
     if not post:
-        raise RuntimeError(f"Buffer createPost failed: {payload.get('message') or payload}")
+        raise RuntimeError(f"Buffer createPost ({platform_label}) failed: {payload.get('message') or payload}")
 
     post_id = str(post["id"])
     status = post.get("status")
@@ -295,7 +285,7 @@ def publish_youtube_short(
         deadline = time.monotonic() + publish_timeout_s
         while time.monotonic() < deadline:
             time.sleep(5)
-            pdata = _graphql(tok, post_query, {"input": {"id": post_id}})
+            pdata = _graphql(api_key, post_query, {"input": {"id": post_id}})
             post = pdata.get("post") or {}
             status = post.get("status")
             external_link = post.get("externalLink")
@@ -304,24 +294,106 @@ def publish_youtube_short(
 
     if status == "error":
         err = post.get("error") or {}
-        raise RuntimeError(f"Buffer failed publishing post {post_id} to YouTube: {err.get('message') or err}")
+        raise RuntimeError(
+            f"Buffer failed publishing post {post_id} to {platform_label}: {err.get('message') or err}"
+        )
 
-    yt_id = extract_youtube_video_id(external_link)
-    yt_url = f"https://www.youtube.com/shorts/{yt_id}" if yt_id else external_link
     return {
         "ok": status == "sent",
         "buffer_post_id": post_id,
-        "buffer_asset_id": asset_id,
         "status": status,
         "external_link": external_link,
-        "youtube_video_id": yt_id,
-        "youtube_url": yt_url,
     }
 
 
+def publish_youtube_short(
+    video_path: Path | None,
+    channel_id: str,
+    organization_id: str,
+    title: str,
+    description: str,
+    *,
+    api_key: str | None = None,
+    asset_id: str | None = None,
+    category_id: str = "23",
+    publish_timeout_s: int = 240,
+) -> dict[str, Any]:
+    """Upload a video (unless asset_id is supplied) and immediately publish it as a public YouTube Short via Buffer."""
+    tok = api_key or resolve_buffer_api_key()
+    resolved_asset_id = _resolve_asset_id(video_path, organization_id, tok, asset_id)
+    res = _create_and_wait_buffer_post(
+        tok,
+        {
+            "channelId": channel_id,
+            "text": description,
+            "schedulingType": "automatic",
+            "mode": "shareNow",
+            "needsApproval": False,
+            "assets": [{"video": {"id": resolved_asset_id, "metadata": {"title": title}}}],
+            "metadata": {
+                "youtube": {
+                    "title": title,
+                    "type": "short",
+                    "categoryId": category_id,
+                    "privacy": "public",
+                    "madeForKids": False,
+                    "notifySubscribers": True,
+                    "embeddable": True,
+                }
+            },
+        },
+        platform_label="YouTube",
+        publish_timeout_s=publish_timeout_s,
+    )
+    yt_id = extract_youtube_video_id(res.get("external_link"))
+    res["buffer_asset_id"] = resolved_asset_id
+    res["youtube_video_id"] = yt_id
+    res["youtube_url"] = f"https://www.youtube.com/shorts/{yt_id}" if yt_id else res.get("external_link")
+    return res
+
+
+def publish_tiktok_video(
+    video_path: Path | None,
+    channel_id: str,
+    organization_id: str,
+    caption: str,
+    *,
+    api_key: str | None = None,
+    asset_id: str | None = None,
+    publish_timeout_s: int = 240,
+) -> dict[str, Any]:
+    """Upload a video (unless asset_id is supplied) and immediately publish it to TikTok via Buffer."""
+    tok = api_key or resolve_buffer_api_key()
+    resolved_asset_id = _resolve_asset_id(video_path, organization_id, tok, asset_id)
+    res = _create_and_wait_buffer_post(
+        tok,
+        {
+            "channelId": channel_id,
+            "text": caption,
+            "schedulingType": "automatic",
+            "mode": "shareNow",
+            "needsApproval": False,
+            "assets": [{"video": {"id": resolved_asset_id, "metadata": {"thumbnailOffset": 500}}}],
+            "metadata": {
+                "tiktok": {
+                    "isAiGenerated": False,
+                    "isBrandedContent": False,
+                    "isBrandOrganic": False,
+                }
+            },
+        },
+        platform_label="TikTok",
+        publish_timeout_s=publish_timeout_s,
+    )
+    res["buffer_asset_id"] = resolved_asset_id
+    res["tiktok_url"] = res.get("external_link")
+    return res
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Publish an episode Short to YouTube via Buffer.")
+    parser = argparse.ArgumentParser(description="Publish an episode Short / TikTok via Buffer.")
     parser.add_argument("--episode-dir", required=True, help="Episode directory containing episode.json & final_reel.mp4")
+    parser.add_argument("--platform", choices=("youtube", "tiktok", "both"), default="youtube")
     parser.add_argument("--asset-id", default=None, help="Optional already-uploaded Buffer video asset ID")
     args = parser.parse_args()
 
@@ -330,21 +402,36 @@ def main() -> int:
     config = json.loads((PROJECT_ROOT / "brand" / "config.json").read_text(encoding="utf-8"))
 
     org_id = config["buffer_organization_id"]
-    channel_id = config["buffer_youtube_channel_id"]
+    api_key = resolve_buffer_api_key()
     caption = ep_json.get("caption", "")
-    title = build_youtube_short_title(ep_json.get("hook_title"), ep_json.get("topic"), caption)
-    description = build_youtube_short_description(caption)
     mp4_path = None if args.asset_id else (ep_dir / "final_reel.mp4")
+    asset_id = _resolve_asset_id(mp4_path, org_id, api_key, args.asset_id)
 
-    result = publish_youtube_short(
-        mp4_path,
-        channel_id,
-        org_id,
-        title,
-        description,
-        asset_id=args.asset_id,
-    )
-    print(json.dumps(result, ensure_ascii=False, indent=2))
+    out: dict[str, Any] = {"asset_id": asset_id}
+    if args.platform in ("youtube", "both"):
+        title = build_youtube_short_title(ep_json.get("hook_title"), ep_json.get("topic"), caption)
+        desc = build_youtube_short_description(caption)
+        out["youtube"] = publish_youtube_short(
+            None,
+            config["buffer_youtube_channel_id"],
+            org_id,
+            title,
+            desc,
+            api_key=api_key,
+            asset_id=asset_id,
+        )
+    if args.platform in ("tiktok", "both"):
+        tt_caption = build_tiktok_caption(caption)
+        out["tiktok"] = publish_tiktok_video(
+            None,
+            config["buffer_tiktok_channel_id"],
+            org_id,
+            tt_caption,
+            api_key=api_key,
+            asset_id=asset_id,
+        )
+
+    print(json.dumps(out, ensure_ascii=False, indent=2))
     return 0
 
 

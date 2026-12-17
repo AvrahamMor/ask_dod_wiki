@@ -32,9 +32,13 @@ if str(SCRIPT_DIR) not in sys.path:
 
 from produce_episode import find_ffmpeg_tools, get_client, get_media_duration, load_config  # noqa: E402
 from publish_buffer import (  # noqa: E402
+    build_tiktok_caption,
     build_youtube_short_description,
     build_youtube_short_title,
+    publish_tiktok_video,
     publish_youtube_short,
+    resolve_buffer_api_key,
+    upload_video_to_buffer,
 )
 from sync_firestore import sync_all  # noqa: E402
 from upload_cloudinary import upload_video  # noqa: E402
@@ -434,25 +438,60 @@ def main() -> int:
         logger.info("Uploaded to Cloudinary: %s", secure_url)
 
         yt_res = None
-        if config.get("buffer_youtube_channel_id") and config.get("buffer_organization_id"):
+        tt_res = None
+        org_id = config.get("buffer_organization_id")
+        yt_ch = config.get("buffer_youtube_channel_id")
+        tt_ch = config.get("buffer_tiktok_channel_id")
+        if org_id and (yt_ch or tt_ch):
             try:
-                yt_title = build_youtube_short_title(
-                    episode.get("hook_title"), episode.get("topic"), episode["caption"]
-                )
-                yt_desc = build_youtube_short_description(episode["caption"])
-                logger.info("Publishing %s to YouTube Shorts via Buffer...", final_mp4.name)
-                yt_res = publish_youtube_short(
-                    final_mp4,
-                    config["buffer_youtube_channel_id"],
-                    config["buffer_organization_id"],
-                    yt_title,
-                    yt_desc,
-                )
-                logger.info("Published to YouTube Shorts via Buffer: %s", yt_res)
-            except Exception as yt_exc:
-                logger.warning("Buffer YouTube upload failed (falling back to Zapier YouTube): %s", yt_exc)
+                buffer_key = resolve_buffer_api_key()
+                logger.info("Uploading %s once to Buffer for YouTube/TikTok...", final_mp4.name)
+                shared_asset = upload_video_to_buffer(final_mp4, org_id, buffer_key)
+                shared_asset_id = str(shared_asset["id"])
+            except Exception as buf_exc:
+                buffer_key = None
+                shared_asset_id = None
+                logger.warning("Buffer TUS video upload failed (YouTube falls back to Zapier): %s", buf_exc)
+
+            if shared_asset_id and buffer_key:
+                if yt_ch:
+                    try:
+                        yt_title = build_youtube_short_title(
+                            episode.get("hook_title"), episode.get("topic"), episode["caption"]
+                        )
+                        yt_desc = build_youtube_short_description(episode["caption"])
+                        logger.info("Publishing %s to YouTube Shorts via Buffer...", final_mp4.name)
+                        yt_res = publish_youtube_short(
+                            None,
+                            yt_ch,
+                            org_id,
+                            yt_title,
+                            yt_desc,
+                            api_key=buffer_key,
+                            asset_id=shared_asset_id,
+                        )
+                        logger.info("Published to YouTube Shorts via Buffer: %s", yt_res)
+                    except Exception as yt_exc:
+                        logger.warning("Buffer YouTube upload failed (falling back to Zapier YouTube): %s", yt_exc)
+
+                if tt_ch:
+                    try:
+                        tt_caption = build_tiktok_caption(episode["caption"])
+                        logger.info("Publishing %s to TikTok via Buffer...", final_mp4.name)
+                        tt_res = publish_tiktok_video(
+                            None,
+                            tt_ch,
+                            org_id,
+                            tt_caption,
+                            api_key=buffer_key,
+                            asset_id=shared_asset_id,
+                        )
+                        logger.info("Published to TikTok via Buffer: %s", tt_res)
+                    except Exception as tt_exc:
+                        logger.warning("Buffer TikTok publish failed (non-fatal): %s", tt_exc)
 
         has_yt = bool(yt_res and yt_res.get("ok") and yt_res.get("youtube_video_id"))
+        has_tt = bool(tt_res and tt_res.get("ok"))
         wh_payload = {
             "video_url": secure_url,
             "caption": episode["caption"],
@@ -491,6 +530,10 @@ def main() -> int:
                 entry["youtube_url"] = yt_res["youtube_url"]
             if yt_res.get("buffer_post_id"):
                 entry["buffer_post_id"] = yt_res["buffer_post_id"]
+        if has_tt:
+            entry["tiktok_buffer_post_id"] = tt_res.get("buffer_post_id")
+            if tt_res.get("tiktok_url"):
+                entry["tiktok_url"] = tt_res["tiktok_url"]
         episodes = ledger.setdefault("episodes", [])
         existing_idx = next((i for i, x in enumerate(episodes) if x.get("slug") == slug), None)
         if existing_idx is not None:
@@ -522,6 +565,11 @@ def main() -> int:
                     [f"YouTube Shorts URL (via Buffer): {yt_res.get('youtube_url')}"]
                     if has_yt and yt_res.get("youtube_url")
                     else ["YouTube Shorts: queued via Zapier fallback"]
+                ),
+                *(
+                    [f"TikTok (via Buffer): {tt_res.get('tiktok_url') or tt_res.get('buffer_post_id')}"]
+                    if has_tt
+                    else []
                 ),
                 f"Zapier webhook response: `{json.dumps(wh_res, ensure_ascii=False)}`",
                 f"Zapier workflow runs: https://zapier.com/workflow/{config.get('zapier_workflow_id', '')}",
