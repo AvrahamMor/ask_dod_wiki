@@ -31,6 +31,11 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 from produce_episode import find_ffmpeg_tools, get_client, get_media_duration, load_config  # noqa: E402
+from publish_buffer import (  # noqa: E402
+    build_youtube_short_description,
+    build_youtube_short_title,
+    publish_youtube_short,
+)
 from sync_firestore import sync_all  # noqa: E402
 from upload_cloudinary import upload_video  # noqa: E402
 
@@ -421,6 +426,26 @@ def main() -> int:
         secure_url = cloud_res["secure_url"]
         logger.info("Uploaded to Cloudinary: %s", secure_url)
 
+        yt_res = None
+        if config.get("buffer_youtube_channel_id") and config.get("buffer_organization_id"):
+            try:
+                yt_title = build_youtube_short_title(
+                    episode.get("hook_title"), episode.get("topic"), episode["caption"]
+                )
+                yt_desc = build_youtube_short_description(episode["caption"])
+                logger.info("Publishing %s to YouTube Shorts via Buffer...", final_mp4.name)
+                yt_res = publish_youtube_short(
+                    final_mp4,
+                    config["buffer_youtube_channel_id"],
+                    config["buffer_organization_id"],
+                    yt_title,
+                    yt_desc,
+                )
+                logger.info("Published to YouTube Shorts via Buffer: %s", yt_res)
+            except Exception as yt_exc:
+                logger.warning("Buffer YouTube upload failed (falling back to Zapier YouTube): %s", yt_exc)
+
+        has_yt = bool(yt_res and yt_res.get("ok") and yt_res.get("youtube_video_id"))
         wh_payload = {
             "video_url": secure_url,
             "caption": episode["caption"],
@@ -428,7 +453,13 @@ def main() -> int:
             "episode_number": ep_num,
             "topic": episode["topic"],
             "hook_title": episode["hook_title"],
+            "skip_youtube": has_yt,
         }
+        if has_yt:
+            wh_payload["youtube_video_id"] = yt_res["youtube_video_id"]
+            if yt_res.get("youtube_url"):
+                wh_payload["youtube_url"] = yt_res["youtube_url"]
+
         wh_res = trigger_zapier_webhook(webhook_url, wh_payload)
         logger.info("Triggered Zapier publisher webhook: %s", wh_res)
 
@@ -447,6 +478,12 @@ def main() -> int:
             "status": "published_via_zapier",
             "published": True,
         }
+        if has_yt:
+            entry["youtube_video_id"] = yt_res["youtube_video_id"]
+            if yt_res.get("youtube_url"):
+                entry["youtube_url"] = yt_res["youtube_url"]
+            if yt_res.get("buffer_post_id"):
+                entry["buffer_post_id"] = yt_res["buffer_post_id"]
         episodes = ledger.setdefault("episodes", [])
         existing_idx = next((i for i, x in enumerate(episodes) if x.get("slug") == slug), None)
         if existing_idx is not None:
@@ -474,6 +511,11 @@ def main() -> int:
                 f"Topic: {episode['topic']}",
                 f"Hook: {episode['hook_title']}",
                 f"Cloudinary URL: {secure_url}",
+                *(
+                    [f"YouTube Shorts URL (via Buffer): {yt_res.get('youtube_url')}"]
+                    if has_yt and yt_res.get("youtube_url")
+                    else ["YouTube Shorts: queued via Zapier fallback"]
+                ),
                 f"Zapier webhook response: `{json.dumps(wh_res, ensure_ascii=False)}`",
                 f"Zapier workflow runs: https://zapier.com/workflow/{config.get('zapier_workflow_id', '')}",
                 f"Dashboard sync: `{sync_note}`",

@@ -77,9 +77,11 @@
       "published_at": "2026-12-17T07:02:05.103370+00:00",
       "instagram_media_id": "18122368190120296",
       "permalink": "https://www.instagram.com/reel/DhCmIsjzUs3/",
+      "youtube_video_id": "lE5qut3q8x0",
+      "youtube_url": "https://www.youtube.com/shorts/lE5qut3q8x0",
+      "buffer_post_id": "6b242476f37d72205bd73d1f",
       "zapier_request_id": "01a282ce-de70-731f-60e7-f70f86a96a0d",
-      "zapier_youtube_recovery_run_id": "01a282f7-ec2f-7828-840f-df41601a51d8",
-      "status": "published_via_zapier",
+      "status": "published",
       "published": true
     }
   ]
