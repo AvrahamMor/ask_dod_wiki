@@ -251,20 +251,29 @@ WrapStyle: 2
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Caption,Arial,62,&H0000EAFF,&H00FFFFFF,&H00000000,&H99000000,-1,0,0,0,100,100,0,0,1,7,3,2,50,95,335,177
-Style: Hook,Arial,44,&H00FFFFFF,&H00FFFFFF,&H00000000,&HC8101820,-1,0,0,0,100,100,0,0,3,14,0,8,40,40,120,177
-Style: Handle,Arial,26,&H55FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,3,0,7,36,36,44,177
+Style: Hook,Arial,46,&H0000EAFF,&H00FFFFFF,&H00000000,&HD8101622,-1,0,0,0,100,100,0,0,3,16,0,8,38,38,110,177
+Style: Handle,Arial,26,&H42FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,3,0,7,36,36,44,177
+Style: CtaFollow,Arial,34,&H00FFFFFF,&H00FFFFFF,&H00000000,&HD8152490,-1,0,0,0,100,100,0,0,3,12,0,2,40,40,125,177
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
     events = []
-    hook_end = min(3.8, total_duration)
+    hook_end = min(4.2, total_duration)
+    hook_pop = r"{\fscx82\fscy82\t(0,85,\fscx106\fscy106)\t(85,170,\fscx100\fscy100)\fad(60,220)}"
     events.append(
-        f"Dialogue: 1,{format_ass_time(0.0)},{format_ass_time(hook_end)},Hook,,0,0,0,,{{\\fad(120,250)}}\u200f{hook_title}\u200f"
+        f"Dialogue: 1,{format_ass_time(0.0)},{format_ass_time(hook_end)},Hook,,0,0,0,,{hook_pop}\u200f{hook_title}\u200f"
     )
     events.append(
         f"Dialogue: 0,{format_ass_time(0.0)},{format_ass_time(total_duration)},Handle,,0,0,0,,@ask.dod.wiki"
     )
+    if total_duration > 10.0:
+        cta_start = max(0.0, total_duration - 5.2)
+        cta_end = max(cta_start + 1.0, total_duration - 0.08)
+        cta_pop = r"{\fscx85\fscy85\t(0,95,\fscx105\fscy105)\t(95,180,\fscx100\fscy100)\fad(120,180)}"
+        events.append(
+            f"Dialogue: 1,{format_ass_time(cta_start)},{format_ass_time(cta_end)},CtaFollow,,0,0,0,,{cta_pop}\u200fשימו עוקב + שלחו לחבר!\u200f"
+        )
 
     for idx, ch in enumerate(chunks):
         start_s = ch[0]["start"] + audio_delay_s
@@ -478,7 +487,12 @@ def main():
     speed_factor = float(ep.get("speed_factor", 1.0))
     audio_delay_s = float(ep.get("audio_delay_s", 0.35))
     tail_s = float(ep.get("tail_s", 0.80))
+    min_duration_s = float(ep.get("min_duration_s", 0.0))
     est_total = (raw_narr_dur / speed_factor) + audio_delay_s + tail_s
+    if min_duration_s > 0.0 and est_total < min_duration_s and raw_narr_dur > 10.0:
+        needed_narr = max(10.0, min_duration_s - audio_delay_s - tail_s)
+        speed_factor = max(0.92, min(speed_factor, round(raw_narr_dur / needed_narr, 3)))
+        est_total = (raw_narr_dur / speed_factor) + audio_delay_s + tail_s
 
     ass_path = ep_dir / "subtitles.ass"
     build_ass_subtitles(

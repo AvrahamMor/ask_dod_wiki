@@ -96,10 +96,12 @@ class CutSpec(BaseModel):
 class EpisodeDraft(BaseModel):
     topic: str = Field(description="Fresh curiosity question in Hebrew.")
     hook_title: str = Field(description="Punchy 4-6 word Hebrew hook banner.")
-    script: str = Field(description="150-175 word spoken Hebrew script (~61-66s) in grumpy sarcastic Dod Wiki style.")
-    caption: str = Field(description="Short funny Hebrew Instagram caption with #תשאלואתדודויקי hashtags.")
+    script: str = Field(
+        description="175-205 word spoken Hebrew script (~61.5-66s) with explosive 0-3s hook, grumpy sarcastic Dod Wiki rant, and binary-choice/share CTA."
+    )
+    caption: str = Field(description="Punchy Hebrew caption with share trigger, comment debate question, and #תשאלואתדודויקי hashtags.")
     topic_images: list[TopicImageSpec] = Field(min_length=5, max_length=5)
-    cuts: list[CutSpec] = Field(min_length=14, max_length=18)
+    cuts: list[CutSpec] = Field(min_length=16, max_length=20)
 
 
 def setup_logging() -> logging.Logger:
@@ -169,27 +171,31 @@ def generate_episode_json(
     topic_rule = (
         f'1. topic: Focus specifically on this requested Hebrew topic/angle: "{forced_topic.strip()}". Keep the title crisp and engaging in Hebrew.'
         if forced_topic and forced_topic.strip()
-        else "1. topic: A fresh, relatable everyday curiosity / psychology / body / science question in Hebrew that everyone wonders about."
+        else "1. topic: A hyper-relatable, provocative everyday Israeli curiosity / brain-trick / money-trap / health-myth / daily annoyance question in Hebrew that sparks instant recognition or debate."
     )
 
-    prompt = f"""You are the head comedy writer for 'תשאלו את דוד ויקי' (@ask.dod.wiki), a viral Hebrew Instagram Reels channel.
-Character persona: Grumpy, cynical, sarcastic yet lovable 50-year-old Israeli uncle who acts annoyed that you asked such an obvious question, then explains the real science/psychology/everyday fact brilliantly and hilariously in snappy spoken Israeli Hebrew.
+    prompt = f"""You are the head viral comedy writer for 'תשאלו את דוד ויקי' (@ask.dod.wiki), a Hebrew Shorts & Instagram Reels channel optimized for high watch-time, shares, and comments.
+Character persona: Grumpy, cynical, sarcastic yet brilliant 50-year-old Israeli uncle who roasts you for falling for everyday myths/traps, then drops mind-blowing real science/psychology in punchy spoken Israeli Hebrew.
 
 Past episodes (DO NOT repeat or closely overlap these topics):
 {past_block}
 
 Create Episode #{ep_num} (slug: {slug}) following these exact rules:
 {topic_rule}
-2. hook_title: 4 to 6 punchy Hebrew words ending with ?! or !
-3. script: 150 to 175 Hebrew words (~61-66 seconds at natural speed — must exceed 61 seconds total!). High-energy comedic rant style: grumpy, dramatic, exaggerated incredulity and sarcastic punchlines (perfect for expressive animated talking cartoon acting). Pure natural spoken Israeli Hebrew ONLY (never mix in Arabic, Russian, or gibberish words; avoid English words unless universally spoken in Hebrew like "אייפון" or "מיקרוגל" written in Hebrew letters; no brackets, no stage directions, no emojis, no speaker labels). Start with an explosive impatient hook, explain the real science/truth clearly with funny analogies, and end with a snappy call-to-action asking viewers what annoying everyday mystery Dod Wiki should ruin for them tomorrow in the comments.
-4. caption: 2-4 funny lines in Hebrew + CTA + relevant hashtags including #תשאלואתדודויקי #מדע #פסיכולוגיה #עובדות #רילס #הומורישראלי.
-5. topic_images: Exactly 5 entries for filenames scene_1.jpg through scene_5.jpg. Each prompt MUST be in English, describe a vivid vertical 9:16 stylized 3D comedy cartoon scene illustrating that beat of the script (avoid computer screens/signs with text), preserve the exact character look ({char_prompt}) when Dod Wiki appears, and end with: "Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
-6. cuts: 14 to 18 fast punchy cuts alternating cleanly between:
+2. hook_title: 3 to 5 explosive Hebrew curiosity/shock words ending with ?! or ! (must make scrollers stop in 1 second — e.g. "המוח שלך משקר לך?!" or "הטעות הכי יקרה בקפה!").
+3. script: 175 to 205 Hebrew words (~61.5-66 seconds at snappy comedic speed — must stay over 61 seconds!).
+   - SECONDS 0-3 (CRITICAL HOOK): Start IMMEDIATELY on the first word with a shocking second-person confrontation, myth-shatter, or absurd truth (NO greeting, NO slow setup!).
+   - MIDDLE: Snappy short sentences, funny everyday Israeli analogies, clear mind-blowing explanation, rhythmic tension and comedic outrage.
+   - FINAL 5 SECONDS (ENGAGEMENT TRIGGER): End seamlessly with a sharp binary comment debate ("כתבו 1 אם... או 2 אם...") + explicit share/follow nudge ("שלחו לחבר שתמיד נופל בזה ותלחצו עוקב לפני שמחר דוד ויקי שובר עוד מיתוס").
+   Pure natural spoken Israeli Hebrew ONLY (never mix in Arabic, Russian, or gibberish words; avoid English letters; no brackets, no stage directions, no emojis, no speaker labels).
+4. caption: 2-4 punchy Hebrew lines with an engaging comment prompt + share line ("שלחו לחבר...") + relevant hashtags including #תשאלואתדודויקי #מדע #פסיכולוגיה #עובדות #רילס #הומורישראלי.
+5. topic_images: Exactly 5 entries for filenames scene_1.jpg through scene_5.jpg. Each prompt MUST be in English, describe a vivid vertical 9:16 stylized 3D comedy cartoon scene with bold readable visual humor illustrating that beat of the script (avoid computer screens/signs with text), preserve the exact character look ({char_prompt}) when Dod Wiki appears, and end with: "Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+6. cuts: 16 to 20 fast punchy cuts alternating cleanly between:
    - Talking cartoon poses with crisp pixel-locked sprite lip-sync & blinks (pose_angry.jpg, pose_shocked.jpg, pose_facepalm.jpg, pose_host.jpg — emphasize pose_angry.jpg, pose_shocked.jpg, and pose_facepalm.jpg for exaggerated comedic energy!)
    - All 5 custom comic scenes (scene_1.jpg .. scene_5.jpg — every scene_1..scene_5 must appear at least once!)
    - Optional calm reaction pose_smug.jpg for closing beat.
    (Do NOT include loop_*.mp4 entries.)
-   Cut #1 should be pose_shocked.jpg or pose_angry.jpg with motion zoom_in and sfx pop. Never put two identical image_keys back-to-back. Vary motion across zoom_in, zoom_out, pan_right, pan_left, shake_angry, with weights between 0.7 and 1.3. Add sfx selectively on comedic punchlines/transitions ("whoosh", "pop", "ding", "boom").
+   OPENING PACING RULE: Cuts #1, #2, and #3 MUST be fast rapid-fire cuts (weight 0.65-0.80) starting on pose_shocked.jpg or pose_angry.jpg with motion zoom_in and sfx pop, moving straight into scene_1.jpg with sfx whoosh so the first 6 seconds feel fast and dynamic. Vary remaining weights between 0.70 and 1.25. Never put two identical image_keys back-to-back. Vary motion across zoom_in, zoom_out, pan_right, pan_left, shake_angry, and use sfx ("whoosh", "pop", "ding", "boom") on hooks, scene reveals, and punchlines.
 """
 
     model_name = config.get("autopilot_script_model", "gemini-4-hydrogen")
@@ -221,8 +227,8 @@ Create Episode #{ep_num} (slug: {slug}) following these exact rules:
                 if not re.search(r"[\u0590-\u05FF]", val):
                     raise ValueError(f"Missing Hebrew text in {field_name}: {val!r}")
             word_count = len(candidate.script.split())
-            if word_count < 120 or word_count > 205:
-                raise ValueError(f"Script word count {word_count} outside safe range [120, 205]")
+            if word_count < 145 or word_count > 235:
+                raise ValueError(f"Script word count {word_count} outside safe range [145, 235]")
             draft = candidate
             break
         except Exception as exc:
@@ -253,9 +259,10 @@ Create Episode #{ep_num} (slug: {slug}) following these exact rules:
         "mode": "image_animated",
         "topic": draft.topic.strip(),
         "hook_title": draft.hook_title.strip(),
-        "speed_factor": 1.00,
-        "audio_delay_s": 0.18,
-        "tail_s": 0.75,
+        "speed_factor": 1.06,
+        "min_duration_s": 61.5,
+        "audio_delay_s": 0.14,
+        "tail_s": 0.65,
         "script": draft.script.strip(),
         "caption": draft.caption.strip(),
         "topic_images": topic_images,
