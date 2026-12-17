@@ -233,7 +233,7 @@ def _create_and_wait_buffer_post(
     platform_label: str,
     publish_timeout_s: int = 240,
 ) -> dict[str, Any]:
-    """Run Buffer createPost mutation and wait until status reaches sent or error."""
+    """Run Buffer createPost mutation and wait until status reaches sent/scheduled or error."""
     mutation = """
     mutation CreateBufferPost($input: CreatePostInput!) {
       createPost(input: $input) {
@@ -241,6 +241,7 @@ def _create_and_wait_buffer_post(
           post {
             id
             status
+            dueAt
             externalLink
             error {
               message
@@ -266,13 +267,16 @@ def _create_and_wait_buffer_post(
     post_id = str(post["id"])
     status = post.get("status")
     external_link = post.get("externalLink")
+    due_at = post.get("dueAt")
+    terminal_statuses = ("scheduled", "sent", "error") if post_input.get("mode") == "customScheduled" else ("sent", "error")
 
-    if status not in ("sent", "error"):
+    if status not in terminal_statuses:
         post_query = """
         query GetBufferPost($input: PostInput!) {
           post(input: $input) {
             id
             status
+            dueAt
             externalLink
             sentAt
             error {
@@ -288,8 +292,9 @@ def _create_and_wait_buffer_post(
             pdata = _graphql(api_key, post_query, {"input": {"id": post_id}})
             post = pdata.get("post") or {}
             status = post.get("status")
+            due_at = post.get("dueAt")
             external_link = post.get("externalLink")
-            if status in ("sent", "error"):
+            if status in terminal_statuses:
                 break
 
     if status == "error":
@@ -299,9 +304,10 @@ def _create_and_wait_buffer_post(
         )
 
     return {
-        "ok": status == "sent",
+        "ok": status in ("sent", "scheduled"),
         "buffer_post_id": post_id,
         "status": status,
+        "due_at": due_at,
         "external_link": external_link,
     }
 
@@ -360,28 +366,32 @@ def publish_tiktok_video(
     *,
     api_key: str | None = None,
     asset_id: str | None = None,
+    due_at_iso: str | None = None,
     publish_timeout_s: int = 240,
 ) -> dict[str, Any]:
-    """Upload a video (unless asset_id is supplied) and immediately publish it to TikTok via Buffer."""
+    """Upload a video (unless asset_id is supplied) and publish immediately or schedule it to TikTok via Buffer."""
     tok = api_key or resolve_buffer_api_key()
     resolved_asset_id = _resolve_asset_id(video_path, organization_id, tok, asset_id)
+    post_input: dict[str, Any] = {
+        "channelId": channel_id,
+        "text": caption,
+        "schedulingType": "automatic",
+        "mode": "customScheduled" if due_at_iso else "shareNow",
+        "needsApproval": False,
+        "assets": [{"video": {"id": resolved_asset_id, "metadata": {"thumbnailOffset": 500}}}],
+        "metadata": {
+            "tiktok": {
+                "isAiGenerated": False,
+                "isBrandedContent": False,
+                "isBrandOrganic": False,
+            }
+        },
+    }
+    if due_at_iso:
+        post_input["dueAt"] = due_at_iso
     res = _create_and_wait_buffer_post(
         tok,
-        {
-            "channelId": channel_id,
-            "text": caption,
-            "schedulingType": "automatic",
-            "mode": "shareNow",
-            "needsApproval": False,
-            "assets": [{"video": {"id": resolved_asset_id, "metadata": {"thumbnailOffset": 500}}}],
-            "metadata": {
-                "tiktok": {
-                    "isAiGenerated": False,
-                    "isBrandedContent": False,
-                    "isBrandOrganic": False,
-                }
-            },
-        },
+        post_input,
         platform_label="TikTok",
         publish_timeout_s=publish_timeout_s,
     )

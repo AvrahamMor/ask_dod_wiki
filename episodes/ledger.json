@@ -25,7 +25,9 @@
       "youtube_video_id": "CFYNOd9cXqo",
       "youtube_url": "https://www.youtube.com/shorts/CFYNOd9cXqo",
       "status": "published",
-      "published": true
+      "published": true,
+      "tiktok_buffer_post_id": "6b243865a6900d093cd9c3b9",
+      "tiktok_scheduled_at": "2026-12-17T20:30:00.000Z"
     },
     {
       "episode_number": 2,
@@ -43,7 +45,9 @@
       "published_date": "2026-12-16",
       "zapier_request_id": "01a27e0d-3727-560e-f4e0-0a6c25bd3e78",
       "status": "published",
-      "published": true
+      "published": true,
+      "tiktok_buffer_post_id": "6b24386f32c07eb2cb6a1d8a",
+      "tiktok_scheduled_at": "2026-12-18T09:30:00.000Z"
     },
     {
       "episode_number": 3,
@@ -62,7 +66,9 @@
       "instagram_media_id": "18080202995778099",
       "permalink": "https://www.instagram.com/reel/DhBf4r-gAz0/",
       "youtube_video_id": "aJbnXdSb5JI",
-      "youtube_url": "https://www.youtube.com/shorts/aJbnXdSb5JI"
+      "youtube_url": "https://www.youtube.com/shorts/aJbnXdSb5JI",
+      "tiktok_buffer_post_id": "6b24387878fc2021b70fccea",
+      "tiktok_scheduled_at": "2026-12-18T12:00:00.000Z"
     },
     {
       "episode_number": 4,
