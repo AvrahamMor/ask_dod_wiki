@@ -63,6 +63,24 @@
       "permalink": "https://www.instagram.com/reel/DhBf4r-gAz0/",
       "youtube_video_id": "aJbnXdSb5JI",
       "youtube_url": "https://www.youtube.com/shorts/aJbnXdSb5JI"
+    },
+    {
+      "episode_number": 4,
+      "slug": "ep004",
+      "mode": "image_animated",
+      "topic": "למה שיר מעצבן נתקע לך בראש ולא יוצא ממנו שעות?!",
+      "hook_title": "למה שיר דבילי נתקע בראש?!",
+      "duration_seconds": 60.31,
+      "output_mp4": "episodes/ep004/final_reel.mp4",
+      "cloudinary_url": "https://res.cloudinary.com/cuewjkrt/video/upload/v1797490923/dod_wiki_reels/uxbhjsaxsxpu2pnushuk.mp4",
+      "published_date": "2026-12-17",
+      "published_at": "2026-12-17T07:02:05.103370+00:00",
+      "instagram_media_id": "18122368190120296",
+      "permalink": "https://www.instagram.com/reel/DhCmIsjzUs3/",
+      "zapier_request_id": "01a282ce-de70-731f-60e7-f70f86a96a0d",
+      "zapier_youtube_recovery_run_id": "01a282f7-ec2f-7828-840f-df41601a51d8",
+      "status": "published_via_zapier",
+      "published": true
     }
   ]
 }
