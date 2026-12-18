@@ -490,7 +490,8 @@ def main() -> int:
                     except Exception as tt_exc:
                         logger.warning("Buffer TikTok publish failed (non-fatal): %s", tt_exc)
 
-        has_yt = bool(yt_res and yt_res.get("ok") and yt_res.get("youtube_video_id"))
+        has_yt_handled = bool(yt_res and yt_res.get("ok"))
+        has_yt_live = bool(yt_res and yt_res.get("youtube_video_id"))
         has_tt = bool(tt_res and tt_res.get("ok"))
         wh_payload = {
             "video_url": secure_url,
@@ -499,9 +500,9 @@ def main() -> int:
             "episode_number": ep_num,
             "topic": episode["topic"],
             "hook_title": episode["hook_title"],
-            "skip_youtube": has_yt,
+            "skip_youtube": has_yt_handled,
         }
-        if has_yt:
+        if has_yt_live:
             wh_payload["youtube_video_id"] = yt_res["youtube_video_id"]
             if yt_res.get("youtube_url"):
                 wh_payload["youtube_url"] = yt_res["youtube_url"]
@@ -524,12 +525,15 @@ def main() -> int:
             "status": "published_via_zapier",
             "published": True,
         }
-        if has_yt:
-            entry["youtube_video_id"] = yt_res["youtube_video_id"]
+        if has_yt_handled:
+            if yt_res.get("youtube_video_id"):
+                entry["youtube_video_id"] = yt_res["youtube_video_id"]
             if yt_res.get("youtube_url"):
                 entry["youtube_url"] = yt_res["youtube_url"]
             if yt_res.get("buffer_post_id"):
                 entry["buffer_post_id"] = yt_res["buffer_post_id"]
+            if yt_res.get("due_at") and yt_res.get("status") == "scheduled":
+                entry["youtube_scheduled_at"] = yt_res["due_at"]
         if has_tt:
             entry["tiktok_buffer_post_id"] = tt_res.get("buffer_post_id")
             if tt_res.get("tiktok_url"):
@@ -563,7 +567,9 @@ def main() -> int:
                 f"Cloudinary URL: {secure_url}",
                 *(
                     [f"YouTube Shorts URL (via Buffer): {yt_res.get('youtube_url')}"]
-                    if has_yt and yt_res.get("youtube_url")
+                    if has_yt_live and yt_res.get("youtube_url")
+                    else [f"YouTube Shorts scheduled in Buffer for {yt_res.get('due_at')}"]
+                    if has_yt_handled
                     else ["YouTube Shorts: queued via Zapier fallback"]
                 ),
                 *(

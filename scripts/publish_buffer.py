@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+from datetime import datetime, timedelta, timezone
 import json
 import os
 from pathlib import Path
@@ -312,6 +313,99 @@ def _create_and_wait_buffer_post(
     }
 
 
+def _parse_iso_utc(raw: str | None) -> datetime | None:
+    if not raw:
+        return None
+    fixed = raw.strip()
+    if fixed.endswith("Z"):
+        fixed = fixed[:-1] + "+00:00"
+    dt = datetime.fromisoformat(fixed)
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def get_latest_channel_post_time(api_key: str, organization_id: str, channel_id: str) -> datetime | None:
+    """Return the latest sentAt/dueAt UTC timestamp among active or sent posts on a Buffer channel."""
+    q = """
+    query LatestChannelPosts($input: PostsInput!) {
+      posts(input: $input, first: 10) {
+        edges {
+          node {
+            status
+            sentAt
+            dueAt
+          }
+        }
+      }
+    }
+    """
+    data = _graphql(
+        api_key,
+        q,
+        {"input": {"organizationId": organization_id, "filter": {"channelIds": [channel_id], "status": ["sent", "scheduled", "sending"]}}},
+    )
+    latest: datetime | None = None
+    for edge in (data.get("posts") or {}).get("edges") or []:
+        node = edge.get("node") or {}
+        for ts_key in ("sentAt", "dueAt"):
+            dt = _parse_iso_utc(node.get(ts_key))
+            if dt and (latest is None or dt > latest):
+                latest = dt
+    return latest
+
+
+def compute_safe_due_at_iso(
+    last_post_dt: datetime | None,
+    *,
+    min_gap_seconds: int = 86_520,
+    now_utc: datetime | None = None,
+) -> str | None:
+    """
+    Respect Buffer Free's rolling 24h channel limit (1 post / 24h on YouTube).
+    Returns None when safe to publish immediately, or an ISO-8601 UTC timestamp for customScheduled.
+    """
+    if last_post_dt is None:
+        return None
+    now = now_utc or datetime.now(timezone.utc)
+    unlock = last_post_dt.astimezone(timezone.utc) + timedelta(seconds=min_gap_seconds)
+    if now >= unlock:
+        return None
+    return unlock.strftime("%Y-%m-%dT%H:%M:%S.000Z")
+
+
+def _build_youtube_post_input(
+    channel_id: str,
+    asset_id: str,
+    title: str,
+    description: str,
+    category_id: str,
+    due_at_iso: str | None,
+) -> dict[str, Any]:
+    post_input: dict[str, Any] = {
+        "channelId": channel_id,
+        "text": description,
+        "schedulingType": "automatic",
+        "mode": "customScheduled" if due_at_iso else "shareNow",
+        "needsApproval": False,
+        "assets": [{"video": {"id": asset_id, "metadata": {"title": title}}}],
+        "metadata": {
+            "youtube": {
+                "title": title,
+                "type": "short",
+                "categoryId": category_id,
+                "privacy": "public",
+                "madeForKids": False,
+                "notifySubscribers": True,
+                "embeddable": True,
+            }
+        },
+    }
+    if due_at_iso:
+        post_input["dueAt"] = due_at_iso
+    return post_input
+
+
 def publish_youtube_short(
     video_path: Path | None,
     channel_id: str,
@@ -322,35 +416,47 @@ def publish_youtube_short(
     api_key: str | None = None,
     asset_id: str | None = None,
     category_id: str = "23",
+    due_at_iso: str | None = None,
+    auto_respect_24h_limit: bool = True,
     publish_timeout_s: int = 240,
 ) -> dict[str, Any]:
-    """Upload a video (unless asset_id is supplied) and immediately publish it as a public YouTube Short via Buffer."""
+    """
+    Upload a video (unless asset_id is supplied) and publish or safely schedule as a public YouTube Short via Buffer.
+    Respects Buffer Free's rolling 24h YouTube limit by scheduling at last_post + 24h + 2m when needed.
+    """
     tok = api_key or resolve_buffer_api_key()
     resolved_asset_id = _resolve_asset_id(video_path, organization_id, tok, asset_id)
-    res = _create_and_wait_buffer_post(
-        tok,
-        {
-            "channelId": channel_id,
-            "text": description,
-            "schedulingType": "automatic",
-            "mode": "shareNow",
-            "needsApproval": False,
-            "assets": [{"video": {"id": resolved_asset_id, "metadata": {"title": title}}}],
-            "metadata": {
-                "youtube": {
-                    "title": title,
-                    "type": "short",
-                    "categoryId": category_id,
-                    "privacy": "public",
-                    "madeForKids": False,
-                    "notifySubscribers": True,
-                    "embeddable": True,
-                }
-            },
-        },
-        platform_label="YouTube",
-        publish_timeout_s=publish_timeout_s,
-    )
+
+    scheduled_iso = due_at_iso
+    last_dt: datetime | None = None
+    if scheduled_iso is None and auto_respect_24h_limit:
+        last_dt = get_latest_channel_post_time(tok, organization_id, channel_id)
+        scheduled_iso = compute_safe_due_at_iso(last_dt)
+
+    try:
+        res = _create_and_wait_buffer_post(
+            tok,
+            _build_youtube_post_input(channel_id, resolved_asset_id, title, description, category_id, scheduled_iso),
+            platform_label="YouTube",
+            publish_timeout_s=publish_timeout_s,
+        )
+    except RuntimeError as exc:
+        err_lower = str(exc).lower()
+        is_24h_limit = "24 hours" in err_lower or "daily posting limit" in err_lower
+        if not scheduled_iso and auto_respect_24h_limit and is_24h_limit:
+            anchor = last_dt or get_latest_channel_post_time(tok, organization_id, channel_id) or datetime.now(timezone.utc)
+            fallback_iso = compute_safe_due_at_iso(anchor) or (
+                datetime.now(timezone.utc) + timedelta(seconds=86_520)
+            ).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+            res = _create_and_wait_buffer_post(
+                tok,
+                _build_youtube_post_input(channel_id, resolved_asset_id, title, description, category_id, fallback_iso),
+                platform_label="YouTube",
+                publish_timeout_s=publish_timeout_s,
+            )
+        else:
+            raise
+
     yt_id = extract_youtube_video_id(res.get("external_link"))
     res["buffer_asset_id"] = resolved_asset_id
     res["youtube_video_id"] = yt_id

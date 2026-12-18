@@ -1,0 +1,139 @@
+{
+  "episode_number": 5,
+  "slug": "ep005",
+  "mode": "image_animated",
+  "topic": "למה יתושים עוקצים דווקא אותך ומתעלמים מכולם בחדר?",
+  "hook_title": "אין דבר כזה דם מתוק!",
+  "speed_factor": 1.06,
+  "min_duration_s": 61.5,
+  "audio_delay_s": 0.14,
+  "tail_s": 0.65,
+  "script": "תפסיק לספר לעצמך שיש לך דם מתוק, היתושה לא מחפשת קינוח, אתה פשוט שלט ניאון מהלך בשבילה! כל קיץ אותו סיוט במרפסת. עשרה אנשים יושבים בכיף, ורק אתה נראה כמו מטווח, מתגרד כמו משוגע, בזמן שחבר שלך יושב לידך בלי עקיצה אחת. אז תרשום לפניך, לדוד ויקי נמאס מהשטות הזאת של דם מתוק. היתושה לא טועמת אותך לפני שהיא עוקצת, יש לה רדאר כימי מטורף. קודם כל, היא מזהה פחמן דו חמצני ממרחק של עשרות מטרים. אם אתה מדבר הרבה, זז, מתאמץ או סתם מתנשף מעצבים, אתה יורה לה פצצות תאורה לאוויר. דבר שני, הריח שלך. הזיעה והחיידקים שעל העור מייצרים חומצת חלב וחומרים שמשגעים לה את המחושים, ולגנטיקה שלך יש בזה חלק ענק. ויש עוד פצצה. מחקרים הראו שיתושות נוחתות כמעט כפול על אנשים עם סוג דם או, ובירה אחת בערב בכלל הופכת אותך למסעדת יוקרה בשבילן. בקיצור, זה לא שאתה מתוק, אתה פשוט פולט את הריח הנכון, ובשביל היתושה הזיעה שלך היא בושם צרפתי יוקרתי! אז תודו באמת, כתבו 1 אם אתם המגנט של היתושים במשפחה, או 2 אם אתם מאלה שהיתושים לא סופרים ממטר. שלחו את הסרטון הזה לחבר שנעקץ ראשון כל פעם ותלחצו עוקב לפני שמחר דוד ויקי שובר עוד מיתוס!",
+  "caption": "שנים סיפרו לכם שיש לכם דם מתוק? דוד ויקי בא לנפץ את המיתוס! כתבו בתגובות 1 אם אתם המגנט של היתושים או 2 אם הם בכלל לא מתקרבים אליכם. שלחו לחבר שתמיד חוזר מהמרפסת עקוץ מכף רגל ועד ראש! #תשאלואתדודויקי #מדע #פסיכולוגיה #עובדות #רילס #הומורישראלי #יתושים #קיץ",
+  "topic_images": [
+    {
+      "path": "episodes/ep005/scene_1.jpg",
+      "prompt": "Grumpy, cynical, impatient middle-aged Israeli uncle cartoon caricature matching the exact character in the reference image: balding crown with wild graying side hair, thick bushy eyebrows, half-lidded sarcastic eyes, big comedic nose, crooked black glasses, scruffy stubble, rumpled mustard-yellow polo shirt, vibrant stylized 3D cartoon look, teal-blue and warm golden-amber lighting. He is sitting on a cozy apartment balcony at dusk under warm string lights, furiously slapping his own arms covered in exaggerated comical red mosquito bumps while a swarm of grinning cartoon mosquitoes buzzes around him, while right next to him a relaxed friend lounges peacefully in a chair completely untouched with zero mosquitoes. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    },
+    {
+      "path": "episodes/ep005/scene_2.jpg",
+      "prompt": "A giant comical stylized 3D cartoon mosquito wearing oversized sci-fi green radar goggles and glowing headphones, hovering in mid-air and locking onto swirling neon-orange and teal vapor clouds exhaled from the mouth of a grumpy Israeli uncle caricature matching the exact character in the reference image: balding crown with wild graying side hair, thick bushy eyebrows, half-lidded sarcastic eyes, big comedic nose, crooked black glasses, scruffy stubble, rumpled mustard-yellow polo shirt, vibrant stylized 3D cartoon look, teal-blue and warm golden-amber lighting. He is yelling angrily in frustration with dramatic glowing target beams pointing at his face. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    },
+    {
+      "path": "episodes/ep005/scene_3.jpg",
+      "prompt": "Grumpy, cynical, impatient middle-aged Israeli uncle cartoon caricature matching the exact character in the reference image: balding crown with wild graying side hair, thick bushy eyebrows, half-lidded sarcastic eyes, big comedic nose, crooked black glasses, scruffy stubble, rumpled mustard-yellow polo shirt, vibrant stylized 3D cartoon look, teal-blue and warm golden-amber lighting. He looks utterly disgusted as wavy cartoon sweat vapor rising from his rumpled shirt magically transforms into glowing pink heart-shaped perfume clouds floating straight toward a swooning, love-struck cartoon mosquito with giant starry eyes. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    },
+    {
+      "path": "episodes/ep005/scene_4.jpg",
+      "prompt": "A cheeky stylized 3D cartoon mosquito wearing a tiny formal black bow tie, sitting upright at a fancy candlelit bistro table holding a gleaming silver fork and knife, eagerly licking its lips at a foaming golden glass of beer and glowing red blood-drop balloons floating above the table, while in the background a panicked grumpy Israeli uncle cartoon caricature with balding crown, wild graying side hair, crooked black glasses, scruffy stubble, and rumpled mustard-yellow polo shirt watches in horror under teal-blue and warm golden-amber lighting. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    },
+    {
+      "path": "episodes/ep005/scene_5.jpg",
+      "prompt": "A smug stylized 3D cartoon mosquito wearing a tiny red French beret and holding an ornate golden glass perfume bottle, happily spraying sparkling golden mist into the air while a defeated grumpy Israeli uncle cartoon caricature matching the exact character in the reference image: balding crown with wild graying side hair, thick bushy eyebrows, half-lidded sarcastic eyes, big comedic nose, crooked black glasses, scruffy stubble, rumpled mustard-yellow polo shirt, vibrant stylized 3D cartoon look, teal-blue and warm golden-amber lighting stands nearby holding a giant rolled-up newspaper with an exhausted eye-roll. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    }
+  ],
+  "cuts": [
+    {
+      "image": "brand/poses/pose_angry.jpg",
+      "motion": "zoom_in",
+      "weight": 0.7,
+      "sfx": "pop"
+    },
+    {
+      "image": "episodes/ep005/scene_1.jpg",
+      "motion": "pan_right",
+      "weight": 0.75,
+      "sfx": "whoosh"
+    },
+    {
+      "image": "brand/poses/pose_shocked.jpg",
+      "motion": "shake_angry",
+      "weight": 0.7
+    },
+    {
+      "image": "brand/poses/pose_facepalm.jpg",
+      "motion": "zoom_out",
+      "weight": 0.95,
+      "sfx": "pop"
+    },
+    {
+      "image": "episodes/ep005/scene_2.jpg",
+      "motion": "zoom_in",
+      "weight": 1.1,
+      "sfx": "whoosh"
+    },
+    {
+      "image": "brand/poses/pose_angry.jpg",
+      "motion": "shake_angry",
+      "weight": 0.9,
+      "sfx": "boom"
+    },
+    {
+      "image": "brand/poses/pose_host.jpg",
+      "motion": "pan_left",
+      "weight": 0.95
+    },
+    {
+      "image": "episodes/ep005/scene_3.jpg",
+      "motion": "zoom_out",
+      "weight": 1.15,
+      "sfx": "whoosh"
+    },
+    {
+      "image": "brand/poses/pose_facepalm.jpg",
+      "motion": "zoom_in",
+      "weight": 0.9
+    },
+    {
+      "image": "brand/poses/pose_shocked.jpg",
+      "motion": "pan_right",
+      "weight": 0.85,
+      "sfx": "ding"
+    },
+    {
+      "image": "episodes/ep005/scene_4.jpg",
+      "motion": "zoom_in",
+      "weight": 1.2,
+      "sfx": "whoosh"
+    },
+    {
+      "image": "brand/poses/pose_angry.jpg",
+      "motion": "shake_angry",
+      "weight": 0.95
+    },
+    {
+      "image": "episodes/ep005/scene_5.jpg",
+      "motion": "pan_left",
+      "weight": 1.15,
+      "sfx": "pop"
+    },
+    {
+      "image": "brand/poses/pose_facepalm.jpg",
+      "motion": "zoom_out",
+      "weight": 0.85
+    },
+    {
+      "image": "brand/poses/pose_shocked.jpg",
+      "motion": "zoom_in",
+      "weight": 0.9,
+      "sfx": "ding"
+    },
+    {
+      "image": "brand/poses/pose_host.jpg",
+      "motion": "pan_right",
+      "weight": 0.95
+    },
+    {
+      "image": "brand/poses/pose_angry.jpg",
+      "motion": "zoom_in",
+      "weight": 0.9,
+      "sfx": "whoosh"
+    },
+    {
+      "image": "brand/poses/pose_smug.jpg",
+      "motion": "zoom_out",
+      "weight": 1.05,
+      "sfx": "boom"
+    }
+  ]
+}

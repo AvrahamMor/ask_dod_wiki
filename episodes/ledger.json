@@ -91,6 +91,25 @@
       "zapier_request_id": "01a282ce-de70-731f-60e7-f70f86a96a0d",
       "status": "published",
       "published": true
+    },
+    {
+      "episode_number": 5,
+      "slug": "ep005",
+      "mode": "image_animated",
+      "topic": "למה יתושים עוקצים דווקא אותך ומתעלמים מכולם בחדר?",
+      "hook_title": "אין דבר כזה דם מתוק!",
+      "duration_seconds": 69.05,
+      "output_mp4": "episodes/ep005/final_reel.mp4",
+      "cloudinary_url": "https://res.cloudinary.com/cuewjkrt/video/upload/v1797577373/dod_wiki_reels/o63m4mrm02pn8afnmcod.mp4",
+      "published_date": "2026-12-18",
+      "published_at": "2026-12-18T07:04:58.565621+00:00",
+      "instagram_media_id": "18136541173763638",
+      "permalink": "https://www.instagram.com/reel/DhFLQoIS6NO/",
+      "zapier_request_id": "01a287f7-df0b-43c7-f039-576e524e1860",
+      "status": "published_via_zapier",
+      "published": true,
+      "tiktok_buffer_post_id": "6b24daae87fe2d6a447345fc",
+      "tiktok_url": "https://tiktok.com/@popaebczmr7/video/7720536107753999617"
     }
   ]
 }
