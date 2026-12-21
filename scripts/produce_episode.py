@@ -561,6 +561,7 @@ def main():
         project_root=PROJECT_ROOT,
         overlay_webm=overlay_webm,
         extra_sfx_cues=extra_sfx_cues,
+        aligned_words=aligned_words,
     )
     previews = extract_previews(ffmpeg_bin, final_mp4, ep_dir, actual_dur)
     print(f"SUCCESS! Final Reel rendered: {final_mp4} ({actual_dur:.2f}s)")

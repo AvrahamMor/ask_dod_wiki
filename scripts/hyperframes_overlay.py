@@ -22,6 +22,8 @@ import subprocess
 import sys
 from typing import Any
 
+from anim_renderer import compute_cut_boundaries
+
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 OUT_W = 720
@@ -130,28 +132,33 @@ def build_caption_chunks(
     return chunks
 
 
-def _extract_impact_times(cuts: list[dict[str, Any]] | None, total_dur: float) -> list[float]:
+def _extract_impact_times(
+    cuts: list[dict[str, Any]] | None,
+    total_dur: float,
+    aligned_words: list[dict[str, Any]] | None = None,
+    speed_factor: float = 1.0,
+    audio_delay_s: float = 0.14,
+) -> list[float]:
     """Compute exact seconds of dramatic scene hits for Canvas speed-lines & shockwave rings."""
     times: list[float] = [0.06, 0.72]
     if cuts:
-        weights = [
-            max(0.2, float(c.get("weight") or ((float(c["end_s"]) - float(c["start_s"])) if "end_s" in c else 1.0)))
-            for c in cuts
-        ]
-        w_sum = sum(weights) or 1.0
-        t_cur = 0.0
-        for c, w in zip(cuts, weights):
-            dur = total_dur * (w / w_sum)
+        bounds = compute_cut_boundaries(
+            cuts,
+            total_dur,
+            aligned_words=aligned_words,
+            speed_factor=speed_factor,
+            audio_delay_s=audio_delay_s,
+        )
+        for c, (t_start, t_end) in zip(cuts, bounds):
+            dur = t_end - t_start
             motion = str(c.get("motion") or "")
             sfx = str(c.get("sfx") or "").lower()
             if sfx in ("boom", "whoosh") or motion == "shake_angry" or "scene_" in str(c.get("image", "")):
-                times.append(round(t_cur, 3))
-            # Match anim_renderer automatic sub-cut split point for long cuts (> 2.35s)
+                times.append(round(t_start, 3))
             if dur >= 2.35:
-                split_t = t_cur + max(1.15, dur * 0.54)
-                if t_cur + dur - split_t >= 0.9:
+                split_t = t_start + max(1.15, dur * 0.54)
+                if t_end - split_t >= 0.9:
                     times.append(round(split_t, 3))
-            t_cur += dur
     dedup: list[float] = []
     for t in sorted(times):
         if not dedup or (t - dedup[-1]) >= 0.35:
@@ -197,7 +204,7 @@ def render_hyperframes_overlay(
     shutil.copy2(gsap_src, assets_vendor / "gsap.min.js")
 
     chunks = build_caption_chunks(aligned_words, total_dur, audio_delay_s, speed_factor)
-    impacts = _extract_impact_times(episode.get("cuts"), total_dur)
+    impacts = _extract_impact_times(episode.get("cuts"), total_dur, aligned_words, speed_factor, audio_delay_s)
 
     hook_title = str(episode.get("hook_title") or "תשאלו את דוד ויקי!").strip()
     hook_dur = round(min(3.8, max(2.0, total_dur * 0.35)), 3)

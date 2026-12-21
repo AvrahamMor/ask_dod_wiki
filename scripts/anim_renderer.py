@@ -8,6 +8,7 @@ Crisp 100% stylized 3D artwork with calm voice-synced mouth states and zero scre
 from __future__ import annotations
 
 import math
+import re
 import subprocess
 import wave
 from pathlib import Path
@@ -569,6 +570,120 @@ def build_sfx_track(
     return out_wav
 
 
+def _norm_he(token: str) -> str:
+    return re.sub(r"[^\w\u0590-\u05FF]", "", token).strip()
+
+
+def find_phrase_time(
+    phrase: str,
+    aligned_words: list[dict[str, Any]] | None,
+    speed_factor: float,
+    audio_delay_s: float,
+    search_from_s: float = 0.0,
+) -> float | None:
+    """Locate the exact spoken start time (in final video seconds) of a verbatim Hebrew phrase."""
+    if not phrase or not aligned_words:
+        return None
+    target_tokens = [_norm_he(t) for t in phrase.split() if _norm_he(t)]
+    if not target_tokens:
+        return None
+
+    word_norms = [_norm_he(str(w.get("text", ""))) for w in aligned_words]
+    n = len(target_tokens)
+    best_t: float | None = None
+    best_score = 0.0
+
+    for i in range(len(aligned_words)):
+        t_i = (float(aligned_words[i]["start"]) / max(0.25, speed_factor)) + audio_delay_s
+        if t_i < search_from_s:
+            continue
+        window = word_norms[i : i + n + 2]
+        hits = 0
+        for tt in target_tokens:
+            if any(tt == wn or (len(tt) >= 3 and tt in wn) or (len(wn) >= 3 and wn in tt) for wn in window):
+                hits += 1
+        score = hits / float(n)
+        if score > best_score and score >= 0.65:
+            best_score = score
+            best_t = max(0.0, t_i - 0.06)
+            if score >= 0.99:
+                return best_t
+    return best_t
+
+
+def compute_cut_boundaries(
+    cuts: list[dict[str, Any]],
+    total_dur: float,
+    aligned_words: list[dict[str, Any]] | None = None,
+    speed_factor: float = 1.0,
+    audio_delay_s: float = 0.14,
+) -> list[tuple[float, float]]:
+    """
+    Compute (start_s, end_s) for each cut.
+    Anchored cuts (cut['anchor_phrase']) snap directly to their exact spoken phrase timestamp in
+    aligned_words; unanchored cuts inside each span are distributed proportionally by weight.
+    """
+    n = len(cuts)
+    if n == 0:
+        return []
+
+    weights = [
+        max(0.2, float(c.get("weight") or ((float(c["end_s"]) - float(c["start_s"])) if "end_s" in c else 1.0)))
+        for c in cuts
+    ]
+
+    anchored_t: dict[int, float] = {0: 0.0}
+    if aligned_words:
+        min_gap_per_cut = 0.62
+        last_anchor_idx = 0
+        last_anchor_t = 0.0
+        for idx in range(1, n):
+            phrase = str(cuts[idx].get("anchor_phrase") or "").strip()
+            if not phrase:
+                continue
+            gap_slots = idx - last_anchor_idx
+            min_allowed_t = last_anchor_t + gap_slots * min_gap_per_cut
+            rem_slots = n - idx
+            max_allowed_t = total_dur - rem_slots * min_gap_per_cut
+            if min_allowed_t >= max_allowed_t:
+                continue
+            t_found = find_phrase_time(
+                phrase,
+                aligned_words,
+                speed_factor,
+                audio_delay_s,
+                search_from_s=max(0.4, last_anchor_t + 0.4),
+            )
+            if t_found is not None:
+                clamped_t = max(min_allowed_t, min(max_allowed_t, t_found))
+                anchored_t[idx] = clamped_t
+                last_anchor_idx = idx
+                last_anchor_t = clamped_t
+
+    anchors_sorted = sorted(anchored_t.items())
+    starts = [0.0] * n
+    for seg_i, (left_idx, left_t) in enumerate(anchors_sorted):
+        if seg_i + 1 < len(anchors_sorted):
+            right_idx, right_t = anchors_sorted[seg_i + 1]
+        else:
+            right_idx, right_t = n, total_dur
+
+        span_t = max(0.2, right_t - left_t)
+        span_weights = weights[left_idx:right_idx]
+        w_sum = sum(span_weights) or 1.0
+        cur_t = left_t
+        for k, w in enumerate(span_weights):
+            starts[left_idx + k] = cur_t
+            cur_t += span_t * (w / w_sum)
+
+    bounds: list[tuple[float, float]] = []
+    for i in range(n):
+        t0 = starts[i]
+        t1 = starts[i + 1] if i + 1 < n else total_dur
+        bounds.append((t0, max(t0 + 0.2, t1)))
+    return bounds
+
+
 def render_animated_reel(
     ffmpeg_bin: str,
     ffprobe_bin: str,
@@ -583,11 +698,12 @@ def render_animated_reel(
     project_root: Path | None = None,
     overlay_webm: Path | None = None,
     extra_sfx_cues: list[tuple[float, str]] | None = None,
+    aligned_words: list[dict[str, Any]] | None = None,
 ) -> float:
     """
     Render full 9:16 30fps cartoon-animated Reel MP4 via rawvideo pipe:
     - Crisp pixel-locked sprite lip-sync ('closed'|'mid'|'wide') + eye blinks
-    - Energetic camera glides, whip-pan/zoom transitions & comic scenes
+    - Word-anchored scene cuts matching spoken phrases + dynamic camera glides & whip transitions
     - Optional transparent HyperFrames WebM overlay (or RTL ASS captions fallback) + SFX + music
     """
     root = project_root or Path(__file__).resolve().parent.parent
@@ -601,21 +717,23 @@ def render_animated_reel(
     total_frames = len(visemes)
     bank = AssetBank(root, ffmpeg_bin)
 
-    weights = [
-        max(0.2, float(c.get("weight") or ((float(c["end_s"]) - float(c["start_s"])) if "end_s" in c else 1.0)))
-        for c in cuts
-    ]
-    weight_sum = sum(weights)
+    cut_bounds = compute_cut_boundaries(
+        cuts,
+        total_dur,
+        aligned_words=aligned_words,
+        speed_factor=speed_factor,
+        audio_delay_s=audio_delay_s,
+    )
 
     cut_schedule: list[dict[str, Any]] = []
     frame_cursor = 0
     sub_idx = 0
-    for idx, (c, w) in enumerate(zip(cuts, weights)):
+    for idx, (c, (_, t_end)) in enumerate(zip(cuts, cut_bounds)):
         if idx == len(cuts) - 1:
             end_frame = total_frames
         else:
-            count = max(1, int(round(total_frames * (w / weight_sum))))
-            end_frame = min(total_frames - (len(cuts) - 1 - idx), frame_cursor + count)
+            target_frame = int(round(t_end * FPS))
+            end_frame = min(total_frames - (len(cuts) - 1 - idx), max(frame_cursor + 1, target_frame))
         end_frame = max(frame_cursor + 1, end_frame)
 
         kind, resolved_path, pose_key = bank.resolve_asset(c["image"])
