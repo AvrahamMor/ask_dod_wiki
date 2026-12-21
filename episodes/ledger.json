@@ -110,6 +110,48 @@
       "published": true,
       "tiktok_buffer_post_id": "6b24daae87fe2d6a447345fc",
       "tiktok_url": "https://tiktok.com/@popaebczmr7/video/7720536107753999617"
+    },
+    {
+      "episode_number": 6,
+      "slug": "ep006",
+      "mode": "image_animated",
+      "topic": "למה כפתור הנודניק בשעון המעורר גורם לך לקום פי עשר יותר גמור מעייפות?!",
+      "hook_title": "למה הנודניק גומר אותך מעייפות?!",
+      "duration_seconds": 74.34,
+      "output_mp4": "episodes/ep006/final_reel.mp4",
+      "cloudinary_url": "https://res.cloudinary.com/cuewjkrt/video/upload/v1797750204/dod_wiki_reels/tcimiygwdmse4gkyrvgi.mp4",
+      "published_date": "2026-12-20",
+      "published_at": "2026-12-20T07:05:31.675443+00:00",
+      "zapier_request_id": "01a29245-1a1d-24e4-bd38-03c0db8ebfae",
+      "status": "published_via_zapier",
+      "published": true,
+      "youtube_video_id": "Yd3cRBLeb0M",
+      "youtube_url": "https://www.youtube.com/shorts/Yd3cRBLeb0M",
+      "buffer_post_id": "6b277dcec7a6e541bd18e329",
+      "tiktok_buffer_post_id": "6b277dd1ba690c34a128dffd",
+      "tiktok_url": "https://tiktok.com/@popaebczmr7/video/7721278399804722453"
+    },
+    {
+      "episode_number": 7,
+      "slug": "ep007",
+      "mode": "image_animated",
+      "topic": "למה התור שלידך בסופר או בפקק תמיד זז יותר מהר משלך?!",
+      "hook_title": "למה התור שלך תמיד תקוע?!",
+      "duration_seconds": 69.93,
+      "output_mp4": "episodes/ep007/final_reel.mp4",
+      "cloudinary_url": "https://res.cloudinary.com/cuewjkrt/video/upload/v1797837595/dod_wiki_reels/bsecfmtl5xo5wtmriw6e.mp4",
+      "published_date": "2026-12-21",
+      "published_at": "2026-12-21T07:22:01.921385+00:00",
+      "zapier_request_id": "01a2977a-8ef4-fc4e-ee68-747c893eaf0e",
+      "status": "published",
+      "published": true,
+      "instagram_media_id": "18123120149103081",
+      "permalink": "https://www.instagram.com/reel/DhM7mBzB4dL/",
+      "youtube_video_id": "W911X901CtY",
+      "youtube_url": "https://www.youtube.com/shorts/W911X901CtY",
+      "buffer_post_id": "6b28d3291ade8fa540f2ffea",
+      "tiktok_buffer_post_id": "6b28d32c1ade8fa540f306c6",
+      "tiktok_url": "https://tiktok.com/@popaebczmr7/video/7721653722949930258"
     }
   ]
 }

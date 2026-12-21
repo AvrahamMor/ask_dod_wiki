@@ -1,0 +1,136 @@
+{
+  "episode_number": 7,
+  "slug": "ep007",
+  "mode": "image_animated",
+  "topic": "למה התור שלידך בסופר או בפקק תמיד זז יותר מהר משלך?!",
+  "hook_title": "למה התור שלך תמיד תקוע?!",
+  "speed_factor": 1.06,
+  "min_duration_s": 61.5,
+  "audio_delay_s": 0.14,
+  "tail_s": 0.65,
+  "script": "עצור רגע! נכון שגם בסופר וגם בפקק, תמיד התור שלידך טס קדימה ודווקא שלך זוחל כמו צב פצוע?! אתה כבר בטוח שיש עליך עין הרע, שהקופאית שונאת אותך אישית, ושהיקום קם הבוקר רק כדי לבזבז לך את החיים. צא מהסרט, נשמה. זאת לא קללה, זה פשוט המוח הבכיין שלך ומתמטיקה של בית ספר יסודי. תתרכז שניה: אם יש שלוש קופות פתוחות בסופר, מה הסיכוי שבחרת דווקא בתור הכי מהיר? רק שליש! זאת אומרת שבשישים ושבעה אחוז מהפעמים, אחד התורים האחרים בהכרח ירוץ יותר מהר משלך! הסטטיסטיקה דופקת אותך עוד לפני שבכלל שלפת ארנק. ויש עוד טריק פסיכולוגי מלוכלך: המוח שלך סובל מהטיית השליליות. כשאתה עובר חלק בקופה או עוקף עשר מכוניות, אתה מרגיש שזה מגיע לך ושוכח מזה תוך שניה. אבל ברגע שהקופאית שלך נתקעת על ברקוד של עגבניות והתור לידך עוקף אותך, העצבים נשרפים והמוח צורב את העלבון הזה בזיכרון. וגם בכביש, כשאתה עומד במקום אתה בוהה ברכבים שטסים לידך, וכשאתה טס בעצמך אתה בכלל לא שם לב לתקועים. עכשיו כתבו אחד אם אתם מחליפים תור כל שניה ונדפקים, או שתיים אם אתם סובלים בשקט במקום. שלחו לחבר שתמיד מזגזג בפקק ותלחצו עוקב לפני שמחר דוד ויקי שובר עוד מיתוס!",
+  "caption": "תכלס, כולנו בטוחים שיש עלינו קללה בקופה של הסופר. האמת המדעית מאחורי התור שתקוע דווקא אצלך! כתבו 1 אם אתם מחליפים תור כל שנייה ונדפקים או 2 אם אתם סובלים בשקט. שלחו לחבר שתמיד מזגזג בפקק! #תשאלואתדודויקי #מדע #פסיכולוגיה #עובדות #רילס #הומורישראלי",
+  "topic_images": [
+    {
+      "path": "episodes/ep007/scene_1.jpg",
+      "prompt": "Grumpy, cynical, impatient middle-aged Israeli uncle cartoon caricature matching the exact character in the reference image: balding crown with wild graying side hair, thick bushy eyebrows, half-lidded sarcastic eyes, big comedic nose, crooked black glasses, scruffy stubble, rumpled mustard-yellow polo shirt, vibrant stylized 3D cartoon look, teal-blue and warm golden-amber lighting. Standing stuck in a colorful supermarket checkout line holding a small red shopping basket, glaring furiously while a giant comical green turtle with a shopping cart blocks his path, as the adjacent checkout lane blurs forward with cheerful shoppers zooming past like race cars with glowing speed trails. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    },
+    {
+      "path": "episodes/ep007/scene_2.jpg",
+      "prompt": "Grumpy, cynical, impatient middle-aged Israeli uncle cartoon caricature matching the exact character in the reference image: balding crown with wild graying side hair, thick bushy eyebrows, half-lidded sarcastic eyes, big comedic nose, crooked black glasses, scruffy stubble, rumpled mustard-yellow polo shirt, vibrant stylized 3D cartoon look, teal-blue and warm golden-amber lighting. Standing at the fork of three dramatic glowing cartoon checkout lanes shaped like colorful arcade tracks; the two outer lanes launch shiny golden rocket-powered shopping carts forward while his middle lane has a giant comical red padlock and a tiny squeaking toy cart, as he throws both hands up in sarcastic outrage. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    },
+    {
+      "path": "episodes/ep007/scene_3.jpg",
+      "prompt": "Grumpy, cynical, impatient middle-aged Israeli uncle cartoon caricature matching the exact character in the reference image: balding crown with wild graying side hair, thick bushy eyebrows, half-lidded sarcastic eyes, big comedic nose, crooked black glasses, scruffy stubble, rumpled mustard-yellow polo shirt, vibrant stylized 3D cartoon look, teal-blue and warm golden-amber lighting. Pointing angrily into an open stylized glowing 3D cartoon brain diorama where a tiny grumpy brain worker aggressively polishes a fiery red glowing memory crystal showing a stuck grocery scanner and squished tomatoes, while tossing shiny blue happy memory orbs into a background trash bin. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    },
+    {
+      "path": "episodes/ep007/scene_4.jpg",
+      "prompt": "Grumpy, cynical, impatient middle-aged Israeli uncle cartoon caricature matching the exact character in the reference image: balding crown with wild graying side hair, thick bushy eyebrows, half-lidded sarcastic eyes, big comedic nose, crooked black glasses, scruffy stubble, rumpled mustard-yellow polo shirt, vibrant stylized 3D cartoon look, teal-blue and warm golden-amber lighting. Squished inside a tiny yellow cartoon compact car stuck in bumper-to-bumper highway traffic, leaning out the rolled-down window with cartoon steam puffing from his ears as sleek cars in the neighboring lane whoosh past in dramatic neon motion streaks. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    },
+    {
+      "path": "episodes/ep007/scene_5.jpg",
+      "prompt": "Grumpy, cynical, impatient middle-aged Israeli uncle cartoon caricature matching the exact character in the reference image: balding crown with wild graying side hair, thick bushy eyebrows, half-lidded sarcastic eyes, big comedic nose, crooked black glasses, scruffy stubble, rumpled mustard-yellow polo shirt, vibrant stylized 3D cartoon look, teal-blue and warm golden-amber lighting. Standing with arms crossed and a smug sarcastic smirk in a colorful supermarket, watching a panicked cartoon shopper frantically leap back and forth between two checkout lanes with comical motion trails only to land behind towering overloaded shopping carts on both sides. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    }
+  ],
+  "cuts": [
+    {
+      "image": "brand/poses/pose_shocked.jpg",
+      "motion": "zoom_in",
+      "weight": 0.7,
+      "sfx": "pop"
+    },
+    {
+      "image": "episodes/ep007/scene_1.jpg",
+      "motion": "pan_right",
+      "weight": 0.75,
+      "sfx": "whoosh"
+    },
+    {
+      "image": "brand/poses/pose_angry.jpg",
+      "motion": "shake_angry",
+      "weight": 0.75,
+      "sfx": "pop"
+    },
+    {
+      "image": "brand/poses/pose_facepalm.jpg",
+      "motion": "zoom_out",
+      "weight": 0.95
+    },
+    {
+      "image": "brand/poses/pose_host.jpg",
+      "motion": "zoom_in",
+      "weight": 0.9,
+      "sfx": "ding"
+    },
+    {
+      "image": "episodes/ep007/scene_2.jpg",
+      "motion": "zoom_in",
+      "weight": 1.15,
+      "sfx": "whoosh"
+    },
+    {
+      "image": "brand/poses/pose_angry.jpg",
+      "motion": "shake_angry",
+      "weight": 0.95,
+      "sfx": "boom"
+    },
+    {
+      "image": "brand/poses/pose_shocked.jpg",
+      "motion": "pan_left",
+      "weight": 0.85,
+      "sfx": "pop"
+    },
+    {
+      "image": "episodes/ep007/scene_3.jpg",
+      "motion": "zoom_in",
+      "weight": 1.2,
+      "sfx": "whoosh"
+    },
+    {
+      "image": "brand/poses/pose_angry.jpg",
+      "motion": "shake_angry",
+      "weight": 1.0,
+      "sfx": "boom"
+    },
+    {
+      "image": "brand/poses/pose_facepalm.jpg",
+      "motion": "zoom_out",
+      "weight": 0.9
+    },
+    {
+      "image": "episodes/ep007/scene_4.jpg",
+      "motion": "pan_right",
+      "weight": 1.2,
+      "sfx": "whoosh"
+    },
+    {
+      "image": "brand/poses/pose_host.jpg",
+      "motion": "pan_left",
+      "weight": 0.95
+    },
+    {
+      "image": "brand/poses/pose_shocked.jpg",
+      "motion": "zoom_in",
+      "weight": 0.8,
+      "sfx": "ding"
+    },
+    {
+      "image": "episodes/ep007/scene_5.jpg",
+      "motion": "zoom_out",
+      "weight": 1.15,
+      "sfx": "whoosh"
+    },
+    {
+      "image": "brand/poses/pose_facepalm.jpg",
+      "motion": "shake_angry",
+      "weight": 0.85,
+      "sfx": "pop"
+    },
+    {
+      "image": "brand/poses/pose_smug.jpg",
+      "motion": "zoom_in",
+      "weight": 1.05,
+      "sfx": "ding"
+    }
+  ]
+}

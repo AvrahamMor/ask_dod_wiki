@@ -1,0 +1,142 @@
+{
+  "episode_number": 6,
+  "slug": "ep006",
+  "mode": "image_animated",
+  "topic": "למה כפתור הנודניק בשעון המעורר גורם לך לקום פי עשר יותר גמור מעייפות?!",
+  "hook_title": "למה הנודניק גומר אותך מעייפות?!",
+  "speed_factor": 1.06,
+  "min_duration_s": 61.5,
+  "audio_delay_s": 0.14,
+  "tail_s": 0.65,
+  "script": "אתה באמת חושב שעוד תשע דקות שינה יצילו אותך בבוקר? תתעורר, אתה פשוט מרעיל לעצמך את המוח! כל בוקר אותו טקס מביך. השעון מצלצל, אתה שולח יד כמו זומבי, לוחץ נודניק וחושב שגנבת מנוחה. איזה מנוחה ואיזה נעליים, גנבת לעצמך את כל האנרגיה של היום! תקשיב מה קורה בגולגולת שלך כשאתה עושה את הטעות הזאת. בזמן שישנת, המוח בנה מחזור שינה מסודר, כמו חמין שמתבשל כל הלילה. כשהשעון מצלצל בפעם הראשונה, אתה נבהל והגוף משחרר קורטיזול ואדרנלין להרים אותך. אבל אז, במקום לקום, אתה חוזר לישון לעשר דקות. המוח אומר לעצמו, סליחה, טעות במערכת, בואו נתחיל שינה עמוקה מאפס! ואז, בול כששקעת הכי עמוק, בום, השעון צורח שוב. לתופעה הזאת קוראים אינרציית שינה. זה כמו לעלות במעלית לקומה שלושים, לעצור באמצע, ליפול למטה ולצפות להגיע רענן. הדופק משתגע, הורמוני השינה מתערבבים עם הלחץ, ואתה מסתובב עד הצהריים עם פרצוף של מלפפון חמוץ בשמש. בקיצור, צלצול אחד וזהו, בלי רחמים. עכשיו בואו נראה מי פה גיבור ומי מכור. כתבו אחת בתגובות אם אתם קמים בצלצול הראשון, או שתיים אם יש לכם עשרה שעונים ברצף. שלחו לחבר שתמיד מאחר בגלל הנודניק ותלחצו עוקב לפני שמחר דוד ויקי שובר עוד מיתוס!",
+  "caption": "עוד תשע דקות שינה עלאק, בפועל דפקת לעצמך את כל הבוקר! כתבו 1 בתגובות אם אתם קמים בצלצול הראשון או 2 אם יש לכם עשרה שעונים ברצף. שלחו לחבר שתמיד מאחר בגלל הנודניק ותפסיקו ליפול בפח הזה! #תשאלואתדודויקי #מדע #פסיכולוגיה #עובדות #רילס #הומורישראלי",
+  "topic_images": [
+    {
+      "path": "episodes/ep006/scene_1.jpg",
+      "prompt": "A messy cozy bedroom in early morning sunlight where a zombie-like hand in striped pajamas reaches out from under tangled blankets to smash a vibrating retro round alarm clock with blank dial and no numbers, while Dod Wiki (Grumpy, cynical, impatient middle-aged Israeli uncle cartoon caricature matching the exact character in the reference image: balding crown with wild graying side hair, thick bushy eyebrows, half-lidded sarcastic eyes, big comedic nose, crooked black glasses, scruffy stubble, rumpled mustard-yellow polo shirt, vibrant stylized 3D cartoon look, teal-blue and warm golden-amber lighting) stands beside the bed holding a steaming mug and glaring angrily at the clock. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    },
+    {
+      "path": "episodes/ep006/scene_2.jpg",
+      "prompt": "A hilarious stylized 3D cartoon cross-section inside a human head where tiny comedic brain-worker characters in nightcaps are peacefully cooking a giant bubbling pot of dreamy blue sleep stew, suddenly panicked and spilling ladles as huge glowing red lightning sparks and shockwaves from an alarm bell crash through the ceiling. Vibrant teal-blue and warm golden-amber lighting. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    },
+    {
+      "path": "episodes/ep006/scene_3.jpg",
+      "prompt": "Dod Wiki (Grumpy, cynical, impatient middle-aged Israeli uncle cartoon caricature matching the exact character in the reference image: balding crown with wild graying side hair, thick bushy eyebrows, half-lidded sarcastic eyes, big comedic nose, crooked black glasses, scruffy stubble, rumpled mustard-yellow polo shirt, vibrant stylized 3D cartoon look, teal-blue and warm golden-amber lighting) standing in a cluttered living room, holding up a glowing cartoon pink brain tangled tightly in twisted alarm clock springs and bedsheets, squinting with a deeply cynical smirk. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    },
+    {
+      "path": "episodes/ep006/scene_4.jpg",
+      "prompt": "A comical exhausted cartoon character in crumpled pajamas floating weightlessly inside a glass elevator plummeting rapidly mid-shaft with spinning dizzy spiral eyes, tangled pillows, and ringing golden bells flying upwards around them, dramatic motion blur and glowing teal-blue and warm amber shaft lighting. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    },
+    {
+      "path": "episodes/ep006/scene_5.jpg",
+      "prompt": "Dod Wiki (Grumpy, cynical, impatient middle-aged Israeli uncle cartoon caricature matching the exact character in the reference image: balding crown with wild graying side hair, thick bushy eyebrows, half-lidded sarcastic eyes, big comedic nose, crooked black glasses, scruffy stubble, rumpled mustard-yellow polo shirt, vibrant stylized 3D cartoon look, teal-blue and warm golden-amber lighting) crossing his arms with a smug sarcastic grin next to a hilarious shriveled droopy green cartoon pickle character wearing fuzzy slippers and holding an empty coffee cup under a scorching golden afternoon sun. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    }
+  ],
+  "cuts": [
+    {
+      "image": "brand/poses/pose_shocked.jpg",
+      "motion": "zoom_in",
+      "weight": 0.68,
+      "sfx": "pop"
+    },
+    {
+      "image": "brand/poses/pose_angry.jpg",
+      "motion": "shake_angry",
+      "weight": 0.75,
+      "sfx": "boom"
+    },
+    {
+      "image": "episodes/ep006/scene_1.jpg",
+      "motion": "zoom_out",
+      "weight": 0.78,
+      "sfx": "whoosh"
+    },
+    {
+      "image": "brand/poses/pose_facepalm.jpg",
+      "motion": "zoom_in",
+      "weight": 0.9
+    },
+    {
+      "image": "brand/poses/pose_angry.jpg",
+      "motion": "pan_right",
+      "weight": 0.95,
+      "sfx": "pop"
+    },
+    {
+      "image": "episodes/ep006/scene_2.jpg",
+      "motion": "pan_left",
+      "weight": 1.15,
+      "sfx": "whoosh"
+    },
+    {
+      "image": "brand/poses/pose_host.jpg",
+      "motion": "zoom_in",
+      "weight": 1.0,
+      "sfx": "ding"
+    },
+    {
+      "image": "episodes/ep006/scene_3.jpg",
+      "motion": "zoom_out",
+      "weight": 1.2,
+      "sfx": "whoosh"
+    },
+    {
+      "image": "brand/poses/pose_shocked.jpg",
+      "motion": "shake_angry",
+      "weight": 0.85,
+      "sfx": "boom"
+    },
+    {
+      "image": "brand/poses/pose_angry.jpg",
+      "motion": "zoom_in",
+      "weight": 1.05
+    },
+    {
+      "image": "episodes/ep006/scene_4.jpg",
+      "motion": "pan_right",
+      "weight": 1.25,
+      "sfx": "whoosh"
+    },
+    {
+      "image": "brand/poses/pose_facepalm.jpg",
+      "motion": "zoom_out",
+      "weight": 0.9,
+      "sfx": "pop"
+    },
+    {
+      "image": "episodes/ep006/scene_5.jpg",
+      "motion": "pan_left",
+      "weight": 1.15,
+      "sfx": "whoosh"
+    },
+    {
+      "image": "brand/poses/pose_angry.jpg",
+      "motion": "shake_angry",
+      "weight": 0.95,
+      "sfx": "boom"
+    },
+    {
+      "image": "brand/poses/pose_host.jpg",
+      "motion": "zoom_in",
+      "weight": 1.0,
+      "sfx": "ding"
+    },
+    {
+      "image": "brand/poses/pose_shocked.jpg",
+      "motion": "pan_right",
+      "weight": 0.85,
+      "sfx": "pop"
+    },
+    {
+      "image": "brand/poses/pose_facepalm.jpg",
+      "motion": "zoom_out",
+      "weight": 0.95
+    },
+    {
+      "image": "brand/poses/pose_smug.jpg",
+      "motion": "zoom_in",
+      "weight": 1.1,
+      "sfx": "ding"
+    }
+  ]
+}

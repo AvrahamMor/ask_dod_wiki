@@ -35,10 +35,12 @@ from publish_buffer import (  # noqa: E402
     build_tiktok_caption,
     build_youtube_short_description,
     build_youtube_short_title,
+    publish_instagram_reel,
     publish_tiktok_video,
     publish_youtube_short,
     resolve_buffer_api_key,
     upload_video_to_buffer,
+    verify_buffer_channels,
 )
 from sync_firestore import sync_all  # noqa: E402
 from upload_cloudinary import upload_video  # noqa: E402
@@ -293,8 +295,8 @@ def cleanup_heavy_media(ep_dir: Path) -> list[str]:
     return removed
 
 
-def resolve_webhook_url(config: dict) -> str:
-    """Resolve the Zapier Catch Hook URL from process env, Windows User registry, or local config."""
+def resolve_webhook_url(config: dict, *, required: bool = False) -> str | None:
+    """Resolve an optional legacy Zapier Catch Hook URL from env, Windows User registry, or local config."""
     url = os.environ.get("ZAPIER_DOD_WIKI_WEBHOOK_URL") or config.get("zapier_publish_webhook_url")
     if url:
         return url
@@ -308,7 +310,9 @@ def resolve_webhook_url(config: dict) -> str:
                     return val
         except OSError:
             pass
-    raise RuntimeError("ZAPIER_DOD_WIKI_WEBHOOK_URL environment variable is not set.")
+    if required:
+        raise RuntimeError("ZAPIER_DOD_WIKI_WEBHOOK_URL environment variable is not set.")
+    return None
 
 
 def write_status_report(status: str, details: list[str]) -> None:
@@ -344,7 +348,7 @@ def main() -> int:
     lock_path.write_text(str(datetime.now(ZoneInfo("Asia/Jerusalem")).isoformat()), encoding="utf-8")
     try:
         config = load_config()
-        webhook_url = resolve_webhook_url(config)
+        webhook_url = resolve_webhook_url(config, required=False)
 
         today_il = datetime.now(ZoneInfo("Asia/Jerusalem")).date().isoformat()
         ledger = load_ledger()
@@ -370,17 +374,25 @@ def main() -> int:
         logger.info("Generated %s: topic=%r | hook=%r", ep_json_path.name, episode["topic"], episode["hook_title"])
 
         if args.dry_run and args.skip_media:
-            wh_res = trigger_zapier_webhook(
-                webhook_url,
-                {"dry_run": True, "episode_slug": slug, "episode_number": ep_num},
-            )
-            logger.info("Dry-run webhook OK: %s", wh_res)
+            if config.get("buffer_organization_id"):
+                dry_res = verify_buffer_channels(config)
+                logger.info("Dry-run Buffer channels OK: %s", dry_res)
+                dry_label = "Buffer channels verified"
+            elif webhook_url:
+                dry_res = trigger_zapier_webhook(
+                    webhook_url,
+                    {"dry_run": True, "episode_slug": slug, "episode_number": ep_num},
+                )
+                logger.info("Dry-run webhook OK: %s", dry_res)
+                dry_label = "Zapier webhook dry-run response"
+            else:
+                raise RuntimeError("Neither Buffer channels nor ZAPIER_DOD_WIKI_WEBHOOK_URL are configured.")
             write_status_report(
                 "DRY-RUN OK",
                 [
                     f"Episode draft: `{slug}` — {episode['topic']}",
                     f"Hook: {episode['hook_title']}",
-                    f"Zapier webhook dry-run response: `{json.dumps(wh_res, ensure_ascii=False)}`",
+                    f"{dry_label}: `{json.dumps(dry_res, ensure_ascii=False)}`",
                 ],
             )
             return 0
@@ -412,17 +424,25 @@ def main() -> int:
         duration_s = round(get_media_duration(ffprobe_bin, final_mp4), 2)
 
         if args.dry_run:
-            wh_res = trigger_zapier_webhook(
-                webhook_url,
-                {"dry_run": True, "episode_slug": slug, "episode_number": ep_num},
-            )
-            logger.info("Dry-run rendered %s (%.2fs) & webhook OK: %s", final_mp4, duration_s, wh_res)
+            if config.get("buffer_organization_id"):
+                dry_res = verify_buffer_channels(config)
+                logger.info("Dry-run rendered %s (%.2fs) & Buffer channels OK: %s", final_mp4, duration_s, dry_res)
+                dry_label = "Buffer channels verified"
+            elif webhook_url:
+                dry_res = trigger_zapier_webhook(
+                    webhook_url,
+                    {"dry_run": True, "episode_slug": slug, "episode_number": ep_num},
+                )
+                logger.info("Dry-run rendered %s (%.2fs) & webhook OK: %s", final_mp4, duration_s, dry_res)
+                dry_label = "Zapier webhook dry-run"
+            else:
+                raise RuntimeError("Neither Buffer channels nor ZAPIER_DOD_WIKI_WEBHOOK_URL are configured.")
             write_status_report(
                 "DRY-RUN RENDERED",
                 [
                     f"Episode: `{slug}` ({duration_s:.2f}s) — {episode['topic']}",
                     f"Local MP4: `{final_mp4}`",
-                    f"Zapier webhook dry-run: `{json.dumps(wh_res, ensure_ascii=False)}`",
+                    f"{dry_label}: `{json.dumps(dry_res, ensure_ascii=False)}`",
                 ],
             )
             return 0
@@ -439,21 +459,38 @@ def main() -> int:
 
         yt_res = None
         tt_res = None
+        ig_res = None
         org_id = config.get("buffer_organization_id")
         yt_ch = config.get("buffer_youtube_channel_id")
         tt_ch = config.get("buffer_tiktok_channel_id")
-        if org_id and (yt_ch or tt_ch):
+        ig_ch = config.get("buffer_instagram_channel_id")
+        if org_id and (yt_ch or tt_ch or ig_ch):
             try:
                 buffer_key = resolve_buffer_api_key()
-                logger.info("Uploading %s once to Buffer for YouTube/TikTok...", final_mp4.name)
+                logger.info("Uploading %s once to Buffer for YouTube/TikTok/Instagram...", final_mp4.name)
                 shared_asset = upload_video_to_buffer(final_mp4, org_id, buffer_key)
                 shared_asset_id = str(shared_asset["id"])
             except Exception as buf_exc:
                 buffer_key = None
                 shared_asset_id = None
-                logger.warning("Buffer TUS video upload failed (YouTube falls back to Zapier): %s", buf_exc)
+                logger.warning("Buffer TUS video upload failed: %s", buf_exc)
 
             if shared_asset_id and buffer_key:
+                if ig_ch:
+                    try:
+                        logger.info("Publishing %s to Instagram Reels via Buffer...", final_mp4.name)
+                        ig_res = publish_instagram_reel(
+                            None,
+                            ig_ch,
+                            org_id,
+                            episode["caption"],
+                            api_key=buffer_key,
+                            asset_id=shared_asset_id,
+                        )
+                        logger.info("Published to Instagram Reels via Buffer: %s", ig_res)
+                    except Exception as ig_exc:
+                        logger.warning("Buffer Instagram publish failed: %s", ig_exc)
+
                 if yt_ch:
                     try:
                         yt_title = build_youtube_short_title(
@@ -472,7 +509,7 @@ def main() -> int:
                         )
                         logger.info("Published to YouTube Shorts via Buffer: %s", yt_res)
                     except Exception as yt_exc:
-                        logger.warning("Buffer YouTube upload failed (falling back to Zapier YouTube): %s", yt_exc)
+                        logger.warning("Buffer YouTube upload failed: %s", yt_exc)
 
                 if tt_ch:
                     try:
@@ -493,22 +530,30 @@ def main() -> int:
         has_yt_handled = bool(yt_res and yt_res.get("ok"))
         has_yt_live = bool(yt_res and yt_res.get("youtube_video_id"))
         has_tt = bool(tt_res and tt_res.get("ok"))
-        wh_payload = {
-            "video_url": secure_url,
-            "caption": episode["caption"],
-            "episode_slug": slug,
-            "episode_number": ep_num,
-            "topic": episode["topic"],
-            "hook_title": episode["hook_title"],
-            "skip_youtube": has_yt_handled,
-        }
-        if has_yt_live:
-            wh_payload["youtube_video_id"] = yt_res["youtube_video_id"]
-            if yt_res.get("youtube_url"):
-                wh_payload["youtube_url"] = yt_res["youtube_url"]
+        has_ig = bool(ig_res and ig_res.get("ok"))
 
-        wh_res = trigger_zapier_webhook(webhook_url, wh_payload)
-        logger.info("Triggered Zapier publisher webhook: %s", wh_res)
+        wh_res = None
+        if not has_ig:
+            if not webhook_url:
+                raise RuntimeError("Instagram publish via Buffer did not succeed and no ZAPIER_DOD_WIKI_WEBHOOK_URL fallback is configured.")
+            wh_payload = {
+                "video_url": secure_url,
+                "caption": episode["caption"],
+                "episode_slug": slug,
+                "episode_number": ep_num,
+                "topic": episode["topic"],
+                "hook_title": episode["hook_title"],
+                "skip_youtube": has_yt_handled,
+            }
+            if has_yt_live:
+                wh_payload["youtube_video_id"] = yt_res["youtube_video_id"]
+                if yt_res.get("youtube_url"):
+                    wh_payload["youtube_url"] = yt_res["youtube_url"]
+
+            wh_res = trigger_zapier_webhook(webhook_url, wh_payload)
+            logger.info("Triggered Zapier fallback publisher webhook: %s", wh_res)
+        else:
+            logger.info("Published via Buffer (YouTube/TikTok/Instagram) — skipping Zapier (0 Zapier tasks used).")
 
         entry = {
             "episode_number": ep_num,
@@ -521,10 +566,15 @@ def main() -> int:
             "cloudinary_url": secure_url,
             "published_date": today_il,
             "published_at": datetime.now(timezone.utc).isoformat(),
-            "zapier_request_id": wh_res.get("request_id") or wh_res.get("id"),
-            "status": "published_via_zapier",
+            "status": "published" if has_ig else "published_via_zapier",
             "published": True,
         }
+        if wh_res:
+            entry["zapier_request_id"] = wh_res.get("request_id") or wh_res.get("id")
+        if has_ig:
+            entry["instagram_buffer_post_id"] = ig_res.get("buffer_post_id")
+            if ig_res.get("permalink"):
+                entry["permalink"] = ig_res["permalink"]
         if has_yt_handled:
             if yt_res.get("youtube_video_id"):
                 entry["youtube_video_id"] = yt_res["youtube_video_id"]
@@ -559,26 +609,34 @@ def main() -> int:
             logger.warning("Firestore dashboard sync failed (non-fatal): %s", sync_exc)
 
         write_status_report(
-            "PUBLISHED VIA ZAPIER",
+            "PUBLISHED VIA BUFFER" if not wh_res else "PUBLISHED VIA ZAPIER FALLBACK",
             [
                 f"Episode: `{slug}` (#{ep_num}, {duration_s:.2f}s)",
                 f"Topic: {episode['topic']}",
                 f"Hook: {episode['hook_title']}",
                 f"Cloudinary URL: {secure_url}",
                 *(
+                    [f"Instagram Reels (via Buffer): {ig_res.get('permalink') or ig_res.get('buffer_post_id')}"]
+                    if has_ig
+                    else ["Instagram Reels: queued via Zapier fallback"]
+                ),
+                *(
                     [f"YouTube Shorts URL (via Buffer): {yt_res.get('youtube_url')}"]
                     if has_yt_live and yt_res.get("youtube_url")
                     else [f"YouTube Shorts scheduled in Buffer for {yt_res.get('due_at')}"]
                     if has_yt_handled
-                    else ["YouTube Shorts: queued via Zapier fallback"]
+                    else ["YouTube Shorts: queued via Zapier fallback" if wh_res else "YouTube Shorts: skipped/failed"]
                 ),
                 *(
                     [f"TikTok (via Buffer): {tt_res.get('tiktok_url') or tt_res.get('buffer_post_id')}"]
                     if has_tt
                     else []
                 ),
-                f"Zapier webhook response: `{json.dumps(wh_res, ensure_ascii=False)}`",
-                f"Zapier workflow runs: https://zapier.com/workflow/{config.get('zapier_workflow_id', '')}",
+                *(
+                    [f"Zapier fallback webhook response: `{json.dumps(wh_res, ensure_ascii=False)}`"]
+                    if wh_res
+                    else ["Zapier: skipped (0 Zapier tasks used)"]
+                ),
                 f"Dashboard sync: `{sync_note}`",
             ],
         )

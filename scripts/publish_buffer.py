@@ -506,10 +506,97 @@ def publish_tiktok_video(
     return res
 
 
+def publish_instagram_reel(
+    video_path: Path | None,
+    channel_id: str,
+    organization_id: str,
+    caption: str,
+    *,
+    api_key: str | None = None,
+    asset_id: str | None = None,
+    due_at_iso: str | None = None,
+    share_to_feed: bool = True,
+    publish_timeout_s: int = 240,
+) -> dict[str, Any]:
+    """Upload a video (unless asset_id is supplied) and publish immediately or schedule an Instagram Reel via Buffer."""
+    tok = api_key or resolve_buffer_api_key()
+    resolved_asset_id = _resolve_asset_id(video_path, organization_id, tok, asset_id)
+    post_input: dict[str, Any] = {
+        "channelId": channel_id,
+        "text": (caption or "")[:2200],
+        "schedulingType": "automatic",
+        "mode": "customScheduled" if due_at_iso else "shareNow",
+        "needsApproval": False,
+        "assets": [{"video": {"id": resolved_asset_id, "metadata": {"thumbnailOffset": 500}}}],
+        "metadata": {
+            "instagram": {
+                "type": "reel",
+                "shouldShareToFeed": share_to_feed,
+                "isAiGenerated": False,
+            }
+        },
+    }
+    if due_at_iso:
+        post_input["dueAt"] = due_at_iso
+    res = _create_and_wait_buffer_post(
+        tok,
+        post_input,
+        platform_label="Instagram",
+        publish_timeout_s=publish_timeout_s,
+    )
+    res["buffer_asset_id"] = resolved_asset_id
+    res["permalink"] = res.get("external_link")
+    return res
+
+
+def verify_buffer_channels(config: dict[str, Any], api_key: str | None = None) -> dict[str, Any]:
+    """Verify configured Buffer channels exist and are unlocked."""
+    org_id = config.get("buffer_organization_id")
+    if not org_id:
+        raise RuntimeError("buffer_organization_id is missing from brand/config.json.")
+    tok = api_key or resolve_buffer_api_key()
+    q = """
+    query Channels($input: ChannelsInput!) {
+      channels(input: $input) {
+        id
+        name
+        service
+        type
+        isLocked
+      }
+    }
+    """
+    data = _graphql(tok, q, {"input": {"organizationId": org_id}}, timeout=30)
+    by_id = {str(ch.get("id")): ch for ch in (data.get("channels") or []) if ch}
+    configured = {
+        "youtube": config.get("buffer_youtube_channel_id"),
+        "tiktok": config.get("buffer_tiktok_channel_id"),
+        "instagram": config.get("buffer_instagram_channel_id"),
+    }
+    summary: dict[str, Any] = {}
+    for platform, ch_id in configured.items():
+        if not ch_id:
+            continue
+        ch = by_id.get(str(ch_id))
+        if not ch:
+            raise RuntimeError(f"Configured Buffer {platform} channel {ch_id} was not found in organization {org_id}.")
+        if ch.get("isLocked"):
+            raise RuntimeError(f"Buffer {platform} channel {ch.get('name')} ({ch_id}) is locked.")
+        summary[platform] = {
+            "id": ch.get("id"),
+            "name": ch.get("name"),
+            "service": ch.get("service"),
+            "type": ch.get("type"),
+        }
+    if not summary:
+        raise RuntimeError("No Buffer channel IDs are configured in brand/config.json.")
+    return {"ok": True, "organization_id": org_id, "channels": summary}
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Publish an episode Short / TikTok via Buffer.")
+    parser = argparse.ArgumentParser(description="Publish an episode Short / TikTok / Instagram Reel via Buffer.")
     parser.add_argument("--episode-dir", required=True, help="Episode directory containing episode.json & final_reel.mp4")
-    parser.add_argument("--platform", choices=("youtube", "tiktok", "both"), default="youtube")
+    parser.add_argument("--platform", choices=("youtube", "tiktok", "instagram", "both", "all"), default="youtube")
     parser.add_argument("--asset-id", default=None, help="Optional already-uploaded Buffer video asset ID")
     args = parser.parse_args()
 
@@ -524,7 +611,7 @@ def main() -> int:
     asset_id = _resolve_asset_id(mp4_path, org_id, api_key, args.asset_id)
 
     out: dict[str, Any] = {"asset_id": asset_id}
-    if args.platform in ("youtube", "both"):
+    if args.platform in ("youtube", "both", "all"):
         title = build_youtube_short_title(ep_json.get("hook_title"), ep_json.get("topic"), caption)
         desc = build_youtube_short_description(caption)
         out["youtube"] = publish_youtube_short(
@@ -536,13 +623,22 @@ def main() -> int:
             api_key=api_key,
             asset_id=asset_id,
         )
-    if args.platform in ("tiktok", "both"):
+    if args.platform in ("tiktok", "both", "all"):
         tt_caption = build_tiktok_caption(caption)
         out["tiktok"] = publish_tiktok_video(
             None,
             config["buffer_tiktok_channel_id"],
             org_id,
             tt_caption,
+            api_key=api_key,
+            asset_id=asset_id,
+        )
+    if args.platform in ("instagram", "all"):
+        out["instagram"] = publish_instagram_reel(
+            None,
+            config["buffer_instagram_channel_id"],
+            org_id,
+            caption,
             api_key=api_key,
             asset_id=asset_id,
         )
