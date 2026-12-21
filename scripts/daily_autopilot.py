@@ -86,15 +86,6 @@ ImageKey = Literal[
 ]
 MotionType = Literal["zoom_in", "zoom_out", "pan_right", "pan_left", "shake_angry"]
 SfxType = Literal["", "whoosh", "pop", "ding", "boom"]
-MotionCardVisualType = Literal["stat_bar", "myth_stamp", "brain_tip", "emoji_burst"]
-
-
-class MotionCardSpec(BaseModel):
-    visual_type: MotionCardVisualType
-    emoji: str = Field(description="1-4 expressive emojis for this beat (e.g. '📊' or '🤯🔥⚡💥' for emoji_burst).")
-    badge: str = Field(description="Crisp 1-3 word/number badge like '67%', 'מיתוס ❌', or 'הסוד' (empty for emoji_burst).")
-    headline: str = Field(description="2-5 word punchy Hebrew label for the card (empty for emoji_burst).")
-    anchor_phrase: str = Field(description="2-4 exact consecutive Hebrew words copied VERBATIM from script where this card pops in.")
 
 
 class TopicImageSpec(BaseModel):
@@ -118,7 +109,6 @@ class EpisodeDraft(BaseModel):
     caption: str = Field(description="Punchy Hebrew caption with share trigger, comment debate question, and #תשאלואתדודויקי hashtags.")
     topic_images: list[TopicImageSpec] = Field(min_length=5, max_length=5)
     cuts: list[CutSpec] = Field(min_length=20, max_length=26)
-    motion_cards: list[MotionCardSpec] = Field(min_length=6, max_length=8)
 
 
 def setup_logging() -> logging.Logger:
@@ -213,9 +203,6 @@ Create Episode #{ep_num} (slug: {slug}) following these exact rules:
    - Optional calm reaction pose_smug.jpg for closing beat.
    (Do NOT include loop_*.mp4 entries.)
    OPENING PACING RULE: Cuts #1, #2, and #3 MUST be rapid-fire cuts (weight 0.55-0.75) starting on pose_shocked.jpg or pose_angry.jpg with motion zoom_in and sfx pop, moving straight into scene_1.jpg with sfx whoosh so the first 5 seconds explode with energy. Keep remaining cuts fast too (weights 0.65 to 1.15). Never put two identical image_keys back-to-back. Vary motion across zoom_in, zoom_out, pan_right, pan_left, shake_angry, and use sfx ("whoosh", "pop", "ding", "boom") on hooks, scene reveals, and punchlines.
-7. motion_cards: 6 to 8 high-energy animated HUD cards / emoji bursts timed across the episode (roughly every 5-6 seconds between 4.5s and the final 6s CTA) so viewers see constant visual motion!
-   - Include 1-2 `stat_bar` cards (percentages/numbers/ratios), 1-2 `myth_stamp` cards, 1-2 `brain_tip` cards, and 2-3 `emoji_burst` bursts (e.g. emoji '🤯🔥⚡💥', empty badge/headline).
-   - Every `anchor_phrase` MUST be 2-4 exact consecutive Hebrew words copied verbatim from `script` where that point is spoken!
 """
 
     model_name = config.get("autopilot_script_model", "gemini-4-hydrogen")
@@ -273,17 +260,6 @@ Create Episode #{ep_num} (slug: {slug}) following these exact rules:
             cut_entry["sfx"] = c.sfx
         cuts.append(cut_entry)
 
-    motion_cards = [
-        {
-            "visual_type": mc.visual_type,
-            "emoji": mc.emoji.strip(),
-            "badge": mc.badge.strip(),
-            "headline": mc.headline.strip(),
-            "anchor_phrase": mc.anchor_phrase.strip(),
-        }
-        for mc in draft.motion_cards
-    ]
-
     return {
         "episode_number": ep_num,
         "slug": slug,
@@ -298,7 +274,6 @@ Create Episode #{ep_num} (slug: {slug}) following these exact rules:
         "caption": draft.caption.strip(),
         "topic_images": topic_images,
         "cuts": cuts,
-        "motion_cards": motion_cards,
     }
 
 

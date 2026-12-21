@@ -3,16 +3,17 @@
 HyperFrames ($0 open-source HTML5 + GSAP + Canvas) transparent VP9 alpha overlay generator
 for 'תשאלו את דוד ויקי' (@ask.dod.wiki).
 
-Generates crisp RTL Hebrew kinetic typography (Heebo/Rubik), continuous Canvas energy particles
-& speed-lines, timed floating proof/stat/myth cards, emoji bursts, top hook banner, and final poll CTA.
-Zero runtime external network calls: bundles fonts and GSAP from local repo / installed HyperFrames.
+Clean banner-free kinetic look:
+- Continuous seeded Canvas sparks, edge speed-lines & cut-impact shockwave rings
+- Top neon progress bar & clean shadowed watermark handle (zero boxes, zero EQ bars)
+- Pure floating outlined Hebrew hook title & viral word-by-word pop captions (Heebo/Rubik)
+- Clean floating outlined closing CTA text (zero popup banners, zero emojis)
 """
 
 from __future__ import annotations
 
 import html
 import json
-import math
 import os
 from pathlib import Path
 import re
@@ -65,197 +66,6 @@ def find_local_gsap_js() -> Path:
         if matches:
             return matches[0]
     raise FileNotFoundError("Could not find bundled gsap.min.js inside HyperFrames installation.")
-
-
-def _norm_he(token: str) -> str:
-    return re.sub(r"[^\w\u0590-\u05FF]", "", token).strip()
-
-
-def _find_phrase_time(
-    phrase: str,
-    aligned_words: list[dict[str, Any]],
-    speed_factor: float,
-    audio_delay_s: float,
-    search_from_s: float = 0.0,
-) -> float | None:
-    """Locate exact spoken timestamp (in final video seconds) of an anchor_phrase in aligned_words."""
-    if not phrase or not aligned_words:
-        return None
-    target_tokens = [_norm_he(t) for t in phrase.split() if _norm_he(t)]
-    if not target_tokens:
-        return None
-
-    word_norms = [_norm_he(w.get("text", "")) for w in aligned_words]
-    n = len(target_tokens)
-    best_t: float | None = None
-    best_score = 0.0
-
-    for i in range(len(aligned_words)):
-        t_i = (float(aligned_words[i]["start"]) / max(0.25, speed_factor)) + audio_delay_s
-        if t_i < search_from_s:
-            continue
-        window = word_norms[i : i + n + 2]
-        hits = 0
-        for tt in target_tokens:
-            if any(tt == wn or (len(tt) >= 3 and tt in wn) or (len(wn) >= 3 and wn in tt) for wn in window):
-                hits += 1
-        score = hits / float(n)
-        if score > best_score and score >= 0.55:
-            best_score = score
-            best_t = t_i
-            if score >= 0.99:
-                return best_t
-    return best_t
-
-
-def _build_default_cards(
-    episode: dict[str, Any],
-    aligned_words: list[dict[str, Any]],
-    total_dur: float,
-) -> list[dict[str, Any]]:
-    """Fallback auto-generated kinetic cards when episode.json has no explicit motion_cards."""
-    script = episode.get("script", "")
-    cards: list[dict[str, Any]] = []
-
-    # Look for numeric percentages or interesting quantities
-    num_match = re.search(r"(\d+\s*%|\b\d{2,4}\b|פי\s*\d+)", script)
-    if num_match:
-        idx = num_match.start()
-        snippet = script[max(0, idx - 18) : idx + 22].strip()
-        phrase = " ".join(snippet.split()[:4])
-        cards.append(
-            {
-                "visual_type": "stat_bar",
-                "emoji": "📊",
-                "badge": num_match.group(1),
-                "headline": "הנתון המפתיע!",
-                "anchor_phrase": phrase,
-            }
-        )
-
-    cards.append(
-        {
-            "visual_type": "myth_stamp",
-            "emoji": "❌",
-            "badge": "מיתוס!",
-            "headline": "אל תאמינו לזה",
-            "anchor_phrase": "",
-            "fallback_ratio": 0.28,
-        }
-    )
-    cards.append(
-        {
-            "visual_type": "emoji_burst",
-            "emoji": "🤯🔥⚡💥",
-            "badge": "",
-            "headline": "",
-            "anchor_phrase": "",
-            "fallback_ratio": 0.48,
-        }
-    )
-    cards.append(
-        {
-            "visual_type": "brain_tip",
-            "emoji": "🧠",
-            "badge": "האמת המדעית",
-            "headline": "הטריק של המוח",
-            "anchor_phrase": "",
-            "fallback_ratio": 0.68,
-        }
-    )
-    return cards
-
-
-def resolve_motion_cards(
-    episode: dict[str, Any],
-    aligned_words: list[dict[str, Any]],
-    speed_factor: float,
-    audio_delay_s: float,
-    total_dur: float,
-) -> list[dict[str, Any]]:
-    """
-    Resolve timing slots [start_s, duration_s] cleanly for every motion card without collisions.
-    Also fills long quiet gaps (>6.5s) with lightweight kinetic micro-badges/emoji bursts.
-    """
-    raw_cards = list(episode.get("motion_cards") or _build_default_cards(episode, aligned_words, total_dur))
-    cta_start = max(6.0, total_dur - 5.4) if total_dur > 11.0 else total_dur
-
-    resolved: list[dict[str, Any]] = []
-    min_top_card_t = 4.5 if total_dur > 12.0 else 1.2
-    last_card_end = 0.0
-    last_burst_end = 0.0
-
-    for idx, raw in enumerate(raw_cards):
-        vtype = str(raw.get("visual_type") or "brain_tip").strip().lower()
-        if vtype == "poll_cta":
-            continue
-        emoji = str(raw.get("emoji") or "🔥").strip()
-        badge = str(raw.get("badge") or "").strip()
-        headline = str(raw.get("headline") or "").strip()
-        anchor = str(raw.get("anchor_phrase") or "").strip()
-
-        found_t = _find_phrase_time(anchor, aligned_words, speed_factor, audio_delay_s, search_from_s=1.0)
-        if found_t is None:
-            ratio = float(raw.get("fallback_ratio") or (0.14 + 0.13 * idx))
-            found_t = max(1.6, min(cta_start - 2.2, total_dur * ratio))
-
-        dur = 1.65 if vtype == "emoji_burst" else 3.0
-        if vtype == "emoji_burst":
-            start_s = max(1.4, last_burst_end + 0.35, found_t - 0.15)
-            if start_s + dur > cta_start - 0.25:
-                continue
-            last_burst_end = start_s + dur
-        else:
-            start_s = max(min_top_card_t, last_card_end + 0.45, found_t - 0.25)
-            if start_s + dur > cta_start - 0.35:
-                continue
-            last_card_end = start_s + dur
-
-        resolved.append(
-            {
-                "id": f"card_{len(resolved)}",
-                "visual_type": vtype,
-                "emoji": emoji,
-                "badge": badge,
-                "headline": headline,
-                "start_s": round(start_s, 3),
-                "duration_s": round(dur, 3),
-            }
-        )
-
-    # Ensure extra visual bursts appear inside long quiet gaps (>= 6.5s between cards)
-    burst_presets = [
-        ("🤯🔥⚡💥", ""),
-        ("👀🚨💡✨", ""),
-        ("🔥😱💥⚡", ""),
-    ]
-    non_burst_starts = sorted(c["start_s"] for c in resolved)
-    cursor = min_top_card_t + 1.0
-    bi = 0
-    while cursor + 1.8 < cta_start - 0.5 and bi < 3:
-        too_close = any(abs(cursor - s) < 3.6 for s in non_burst_starts)
-        too_close_burst = any(abs(cursor - c["start_s"]) < 4.5 for c in resolved if c["visual_type"] == "emoji_burst")
-        if not too_close and not too_close_burst:
-            em, _ = burst_presets[bi % len(burst_presets)]
-            resolved.append(
-                {
-                    "id": f"card_{len(resolved)}",
-                    "visual_type": "emoji_burst",
-                    "emoji": em,
-                    "badge": "",
-                    "headline": "",
-                    "start_s": round(cursor, 3),
-                    "duration_s": 1.6,
-                }
-            )
-            non_burst_starts.append(cursor)
-            bi += 1
-        cursor += 4.2
-
-    resolved.sort(key=lambda c: c["start_s"])
-    for ni, c in enumerate(resolved):
-        c["id"] = f"card_{ni}"
-    return resolved
 
 
 def build_caption_chunks(
@@ -320,9 +130,9 @@ def build_caption_chunks(
     return chunks
 
 
-def _extract_impact_times(cuts: list[dict[str, Any]] | None, total_dur: float, cards: list[dict[str, Any]]) -> list[float]:
+def _extract_impact_times(cuts: list[dict[str, Any]] | None, total_dur: float) -> list[float]:
     """Compute exact seconds of dramatic scene hits for Canvas speed-lines & shockwave rings."""
-    times: list[float] = [0.08, 0.75]
+    times: list[float] = [0.06, 0.72]
     if cuts:
         weights = [
             max(0.2, float(c.get("weight") or ((float(c["end_s"]) - float(c["start_s"])) if "end_s" in c else 1.0)))
@@ -336,11 +146,12 @@ def _extract_impact_times(cuts: list[dict[str, Any]] | None, total_dur: float, c
             sfx = str(c.get("sfx") or "").lower()
             if sfx in ("boom", "whoosh") or motion == "shake_angry" or "scene_" in str(c.get("image", "")):
                 times.append(round(t_cur, 3))
+            # Match anim_renderer automatic sub-cut split point for long cuts (> 2.35s)
+            if dur >= 2.35:
+                split_t = t_cur + max(1.15, dur * 0.54)
+                if t_cur + dur - split_t >= 0.9:
+                    times.append(round(split_t, 3))
             t_cur += dur
-    for card in cards:
-        if card["visual_type"] in ("stat_bar", "myth_stamp", "emoji_burst"):
-            times.append(round(float(card["start_s"]), 3))
-    # Deduplicate nearby triggers (<0.35s)
     dedup: list[float] = []
     for t in sorted(times):
         if not dedup or (t - dedup[-1]) >= 0.35:
@@ -363,8 +174,8 @@ def render_hyperframes_overlay(
     timeout_s: int = 420,
 ) -> tuple[Path, list[tuple[float, str]]]:
     """
-    Build deterministic HyperFrames HTML+GSAP+Canvas composition and render a transparent VP9 WebM overlay.
-    Returns (out_webm_path, list_of_sfx_cues_from_cards).
+    Build deterministic HyperFrames HTML+GSAP+Canvas composition and render a clean transparent VP9 WebM overlay
+    without banners, emojis, or EQ bars. Returns (out_webm_path, []).
     """
     cli_bin = find_hyperframes_cli()
     gsap_src = find_local_gsap_js()
@@ -385,16 +196,14 @@ def render_hyperframes_overlay(
     shutil.copy2(rubik_src, assets_fonts / "Rubik-Variable.ttf")
     shutil.copy2(gsap_src, assets_vendor / "gsap.min.js")
 
-    cards = resolve_motion_cards(episode, aligned_words, speed_factor, audio_delay_s, total_dur)
     chunks = build_caption_chunks(aligned_words, total_dur, audio_delay_s, speed_factor)
-    impacts = _extract_impact_times(episode.get("cuts"), total_dur, cards)
+    impacts = _extract_impact_times(episode.get("cuts"), total_dur)
 
     hook_title = str(episode.get("hook_title") or "תשאלו את דוד ויקי!").strip()
-    hook_dur = round(min(4.5, max(2.2, total_dur * 0.4)), 3)
-    cta_dur = 5.4 if total_dur > 11.0 else 0.0
+    hook_dur = round(min(3.8, max(2.0, total_dur * 0.35)), 3)
+    cta_dur = 4.6 if total_dur > 11.0 else 0.0
     cta_start = round(total_dur - cta_dur, 3) if cta_dur > 0 else 0.0
 
-    # Highlight first spicy word in hook banner if space-separated
     hook_words = hook_title.split()
     if len(hook_words) >= 3:
         hook_html = (
@@ -404,95 +213,12 @@ def render_hyperframes_overlay(
     else:
         hook_html = f'<span class="hk-hot">{html.escape(hook_title)}</span>'
 
-    # Render card HTML snippets cleanly
-    cards_html_parts: list[str] = []
-    sfx_cues: list[tuple[float, str]] = []
-    for c in cards:
-        cid = c["id"]
-        st = c["start_s"]
-        du = c["duration_s"]
-        vtype = c["visual_type"]
-        em = html.escape(c["emoji"])
-        bg_txt = html.escape(c["badge"])
-        hd_txt = html.escape(c["headline"])
-
-        if vtype == "stat_bar":
-            sfx_cues.append((st + 0.05, "ding"))
-            cards_html_parts.append(
-                f"""
-  <div id="{cid}" class="clip layer-full" data-start="{st}" data-duration="{du}" data-track-index="2">
-    <div class="motion-card-wrap">
-      <div id="{cid}_box" class="stat-card">
-        <div class="stat-top">
-          <span class="stat-emoji">{em}</span>
-          <span class="stat-badge">{bg_txt}</span>
-          <span class="stat-title">{hd_txt}</span>
-        </div>
-        <div class="stat-track"><div id="{cid}_fill" class="stat-fill"></div></div>
-      </div>
-    </div>
-  </div>"""
-            )
-        elif vtype == "myth_stamp":
-            sfx_cues.append((st + 0.05, "boom"))
-            cards_html_parts.append(
-                f"""
-  <div id="{cid}" class="clip layer-full" data-start="{st}" data-duration="{du}" data-track-index="2">
-    <div class="stamp-wrap">
-      <div id="{cid}_box" class="myth-stamp">
-        <span class="stamp-emoji">{em}</span>
-        <div class="stamp-texts">
-          <div class="stamp-badge">{bg_txt or 'מיתוס!'}</div>
-          <div class="stamp-sub">{hd_txt}</div>
-        </div>
-      </div>
-    </div>
-  </div>"""
-            )
-        elif vtype == "emoji_burst":
-            sfx_cues.append((st + 0.04, "pop"))
-            glyphs = [ch for ch in c["emoji"] if not ch.isspace()][:4] or ["🤯", "🔥", "⚡", "💥"]
-            while len(glyphs) < 4:
-                glyphs.append(glyphs[0])
-            spans = "".join(
-                f'<span id="{cid}_e{ei}" class="burst-em">{html.escape(g)}</span>'
-                for ei, g in enumerate(glyphs)
-            )
-            cards_html_parts.append(
-                f"""
-  <div id="{cid}" class="clip layer-full" data-start="{st}" data-duration="{du}" data-track-index="3" data-layout-allow-overlap>
-    <div class="burst-wrap">{spans}</div>
-  </div>"""
-            )
-        else:
-            sfx_cues.append((st + 0.05, "pop"))
-            cards_html_parts.append(
-                f"""
-  <div id="{cid}" class="clip layer-full" data-start="{st}" data-duration="{du}" data-track-index="2">
-    <div class="motion-card-wrap">
-      <div id="{cid}_box" class="tip-card">
-        <span class="tip-emoji">{em}</span>
-        <div class="tip-texts">
-          {f'<span class="tip-kicker">{bg_txt}</span>' if bg_txt else ''}
-          <span class="tip-title">{hd_txt}</span>
-        </div>
-      </div>
-    </div>
-  </div>"""
-            )
-
     cta_html = ""
     if cta_dur > 0:
-        sfx_cues.append((cta_start + 0.1, "ding"))
         cta_html = f"""
-  <div id="cta_wrap" class="clip layer-full" data-start="{cta_start}" data-duration="{cta_dur}" data-track-index="4">
-    <div id="cta_pos" class="cta-wrap">
-      <div id="cta_box" class="cta-card">
-        <div id="cta_p1" class="cta-pill pill-one"><span class="cta-num">1</span> בתגובות</div>
-        <div class="cta-vs">או</div>
-        <div id="cta_p2" class="cta-pill pill-two"><span class="cta-num">2</span> בתגובות</div>
-      </div>
-      <div id="cta_share" class="cta-share">שלחו לחבר ↗ • שימו עוקב!</div>
+  <div id="cta_wrap" class="clip layer-full" data-start="{cta_start}" data-duration="{cta_dur}" data-track-index="3">
+    <div class="cta-wrap">
+      <div id="cta_text" class="cta-text">שימו עוקב ושלחו לחבר!</div>
     </div>
   </div>"""
 
@@ -504,14 +230,13 @@ def render_hyperframes_overlay(
         )
         caps_html_parts.append(
             f"""
-  <div id="{ch['id']}" class="clip layer-full" data-start="{ch['start_s']}" data-duration="{ch['duration_s']}" data-track-index="5">
+  <div id="{ch['id']}" class="clip layer-full" data-start="{ch['start_s']}" data-duration="{ch['duration_s']}" data-track-index="4">
     <div class="cap-wrap">
       <div id="{ch['id']}_in" class="cap-box">{words_spans}</div>
     </div>
   </div>"""
         )
 
-    cards_json = json.dumps(cards, ensure_ascii=False)
     chunks_json = json.dumps(chunks, ensure_ascii=False)
     impacts_json = json.dumps(impacts)
     dur_str = f"{total_dur + 0.15:.3f}"
@@ -549,121 +274,38 @@ def render_hyperframes_overlay(
     pointer-events: none; z-index: 1;
   }}
   .prog-track {{
-    position: absolute; top: 0; left: 0; width: {OUT_W}px; height: 8px;
-    background: rgba(255,255,255,0.14); z-index: 20;
+    position: absolute; top: 0; left: 0; width: {OUT_W}px; height: 6px;
+    background: rgba(255,255,255,0.12); z-index: 20;
   }}
   .prog-bar {{
-    position: absolute; top: 0; left: 0; width: {OUT_W}px; height: 8px;
+    position: absolute; top: 0; left: 0; width: {OUT_W}px; height: 6px;
     background: linear-gradient(90deg, #FFD60A, #FF5500, #FF1E56);
-    box-shadow: 0 0 14px rgba(255, 214, 10, 0.85);
+    box-shadow: 0 0 12px rgba(255, 214, 10, 0.8);
     transform-origin: left center;
     z-index: 21;
   }}
-  .brand-pill {{
-    position: absolute; top: 32px; left: 36px; z-index: 18;
-    display: inline-flex; align-items: center; gap: 8px;
-    padding: 7px 14px; border-radius: 999px;
-    background: rgba(11, 15, 28, 0.72);
-    border: 1.5px solid rgba(255, 255, 255, 0.22);
-    color: #F4F7FF; font-size: 20px; font-weight: 800; direction: ltr;
-    box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+  .brand-mark {{
+    position: absolute; top: 34px; left: 38px; z-index: 18;
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 21px; font-weight: 800; direction: ltr;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
   }}
-  .brand-dot {{
-    width: 10px; height: 10px; border-radius: 50%;
-    background: #FF3B5C; box-shadow: 0 0 8px #FF3B5C;
-  }}
-  /* Hook Banner inside safe horizontal band [42..634px] */
+  /* Pure floating outlined hook title (zero banner box) */
   .hook-wrap {{
-    position: absolute; top: 96px; left: 36px; right: 92px; z-index: 16;
+    position: absolute; top: 105px; left: 42px; right: 92px; z-index: 16;
     display: flex; justify-content: center;
   }}
-  .hook-box {{
-    position: relative; overflow: hidden;
-    padding: 15px 22px; border-radius: 22px;
-    background: linear-gradient(135deg, rgba(14, 20, 40, 0.94), rgba(29, 44, 88, 0.92));
-    border: 3px solid #FFD60A;
-    box-shadow: 0 14px 34px rgba(0,0,0,0.6), 0 0 22px rgba(255,214,10,0.3);
-    text-align: center; font-size: 37px; line-height: 1.15; font-weight: 900;
-  }}
-  .hook-sheen {{
-    position: absolute; top: -20%; left: -45%; width: 32%; height: 140%;
-    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.42), transparent);
-    transform: skewX(-22deg);
-    pointer-events: none;
+  .hook-title {{
+    text-align: center; font-size: 44px; line-height: 1.12; font-weight: 900;
+    text-shadow:
+      -3px -3px 0 #000, 3px -3px 0 #000,
+      -3px 3px 0 #000, 3px 3px 0 #000,
+      0 6px 18px rgba(0,0,0,0.92);
   }}
   .hk-lead {{ color: #FFFFFF; }}
   .hk-hot {{ color: #FFE135; }}
 
-  /* Floating Motion Cards (kept safely above center face & left of right-rail) */
-  .motion-card-wrap {{
-    position: absolute; top: 208px; left: 36px; right: 96px; z-index: 14;
-    display: flex; justify-content: flex-end;
-  }}
-  .stat-card {{
-    width: 100%; max-width: 530px;
-    padding: 14px 18px; border-radius: 20px;
-    background: linear-gradient(135deg, rgba(10, 18, 36, 0.90), rgba(18, 38, 66, 0.88));
-    border: 2.5px solid #00E5FF;
-    box-shadow: 0 12px 28px rgba(0,0,0,0.55), 0 0 18px rgba(0,229,255,0.28);
-  }}
-  .stat-top {{
-    display: flex; align-items: center; gap: 10px; flex-wrap: nowrap;
-    margin-bottom: 10px;
-  }}
-  .stat-emoji {{ font-size: 32px; line-height: 1; }}
-  .stat-badge {{
-    padding: 4px 12px; border-radius: 10px;
-    background: #FFD60A; color: #0E1324;
-    font-size: 27px; font-weight: 900; white-space: nowrap;
-  }}
-  .stat-title {{
-    color: #FFFFFF; font-size: 26px; font-weight: 800; line-height: 1.1;
-  }}
-  .stat-track {{
-    width: 100%; height: 11px; border-radius: 999px;
-    background: rgba(255,255,255,0.16); overflow: hidden;
-  }}
-  .stat-fill {{
-    width: 100%; height: 100%; border-radius: 999px;
-    background: linear-gradient(90deg, #00E5FF, #54FF7A, #FFD60A);
-    transform-origin: right center;
-  }}
-  .tip-card {{
-    display: inline-flex; align-items: center; gap: 12px;
-    padding: 13px 20px; border-radius: 20px; max-width: 530px;
-    background: linear-gradient(135deg, rgba(24, 14, 48, 0.92), rgba(45, 22, 82, 0.90));
-    border: 2.5px solid #C084FC;
-    box-shadow: 0 12px 28px rgba(0,0,0,0.55), 0 0 20px rgba(192,132,252,0.32);
-  }}
-  .tip-emoji {{ font-size: 36px; line-height: 1; display: inline-block; }}
-  .tip-texts {{ display: flex; flex-direction: column; gap: 2px; }}
-  .tip-kicker {{ color: #FFE135; font-size: 21px; font-weight: 900; }}
-  .tip-title {{ color: #FFFFFF; font-size: 27px; font-weight: 800; line-height: 1.12; }}
-
-  .stamp-wrap {{
-    position: absolute; top: 206px; left: 38px; z-index: 15;
-  }}
-  .myth-stamp {{
-    display: inline-flex; align-items: center; gap: 10px;
-    padding: 12px 20px; border-radius: 18px;
-    background: rgba(165, 16, 42, 0.93);
-    border: 3.5px solid #FFD60A;
-    box-shadow: 0 14px 32px rgba(0,0,0,0.6), 0 0 24px rgba(255,40,75,0.45);
-  }}
-  .stamp-emoji {{ font-size: 36px; }}
-  .stamp-badge {{ color: #FFE135; font-size: 28px; font-weight: 900; line-height: 1; }}
-  .stamp-sub {{ color: #FFFFFF; font-size: 22px; font-weight: 800; margin-top: 3px; }}
-
-  .burst-wrap {{
-    position: absolute; top: 185px; left: 24px; width: 320px; height: 340px;
-    z-index: 13; pointer-events: none;
-  }}
-  .burst-em {{
-    position: absolute; font-size: 54px; display: inline-block;
-    filter: drop-shadow(0 6px 10px rgba(0,0,0,0.55));
-  }}
-
-  /* Viral Hebrew Captions */
+  /* Clean banner-free viral Hebrew captions */
   .cap-wrap {{
     position: absolute; bottom: 288px; left: 36px; right: 92px; z-index: 17;
     display: flex; justify-content: center; pointer-events: none; overflow: visible;
@@ -671,14 +313,14 @@ def render_hyperframes_overlay(
   .cap-box {{
     display: inline-flex; flex-direction: row; align-items: baseline; justify-content: center; gap: 22px;
     text-align: center; font-family: "RubikLocal", "HeeboLocal", sans-serif;
-    font-size: 54px; font-weight: 900; line-height: 1.15;
-    padding: 10px 24px; border-radius: 18px;
-    background: rgba(8, 11, 20, 0.44);
+    font-size: 56px; font-weight: 900; line-height: 1.15;
+    padding: 6px 10px;
+    background: transparent;
     color: #FFFFFF;
     text-shadow:
-      -3px -3px 0 #000, 3px -3px 0 #000,
-      -3px 3px 0 #000, 3px 3px 0 #000,
-      0 6px 16px rgba(0,0,0,0.92);
+      -3.5px -3.5px 0 #000, 3.5px -3.5px 0 #000,
+      -3.5px 3.5px 0 #000, 3.5px 3.5px 0 #000,
+      0 7px 18px rgba(0,0,0,0.96);
     overflow: visible;
   }}
   .cw {{
@@ -687,34 +329,18 @@ def render_hyperframes_overlay(
   }}
   .cw-num {{ color: #6BFF9E; }}
 
-  /* Final Poll CTA */
+  /* Clean outlined CTA line (zero pill boxes or emojis) */
   .cta-wrap {{
-    position: absolute; bottom: 134px; left: 38px; right: 92px; z-index: 18;
-    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    position: absolute; bottom: 185px; left: 42px; right: 92px; z-index: 18;
+    display: flex; justify-content: center;
   }}
-  .cta-card {{
-    display: flex; align-items: center; gap: 10px;
-    padding: 10px 16px; border-radius: 18px;
-    background: rgba(12, 18, 36, 0.90); border: 2px solid rgba(255,255,255,0.28);
-    box-shadow: 0 10px 26px rgba(0,0,0,0.6);
-  }}
-  .cta-pill {{
-    display: inline-flex; align-items: center; gap: 7px;
-    padding: 6px 14px; border-radius: 12px; font-size: 24px; font-weight: 900;
-  }}
-  .cta-num {{
-    display: inline-flex; align-items: center; justify-content: center;
-    width: 28px; height: 28px; border-radius: 8px;
-    background: rgba(11, 16, 32, 0.88); color: #FFFFFF; font-size: 20px; font-weight: 900;
-  }}
-  .pill-one {{ background: #FFD60A; color: #0B1020; }}
-  .pill-two {{ background: #00E5FF; color: #0B1020; }}
-  .cta-vs {{ color: #FFFFFF; font-size: 22px; font-weight: 800; }}
-  .cta-share {{
-    padding: 7px 18px; border-radius: 999px;
-    background: linear-gradient(90deg, #FF2E63, #FF6B2C);
-    color: #FFFFFF; font-size: 24px; font-weight: 900;
-    box-shadow: 0 8px 20px rgba(255, 46, 99, 0.5);
+  .cta-text {{
+    text-align: center;
+    font-size: 32px; font-weight: 900; color: #FFE135;
+    text-shadow:
+      -2.5px -2.5px 0 #000, 2.5px -2.5px 0 #000,
+      -2.5px 2.5px 0 #000, 2.5px 2.5px 0 #000,
+      0 5px 14px rgba(0,0,0,0.92);
   }}
 </style>
 <script src="assets/vendor/gsap.min.js"></script>
@@ -727,19 +353,13 @@ def render_hyperframes_overlay(
     <div id="prog_bar" class="prog-bar"></div>
   </div>
   <div id="brand_clip" class="clip layer-full" data-start="0" data-duration="{dur_str}" data-track-index="1">
-    <div class="brand-pill">
-      <span id="brand_dot" class="brand-dot"></span><span>@ask.dod.wiki</span>
-    </div>
+    <div class="brand-mark">@ask.dod.wiki</div>
   </div>
-  <div id="hook_wrap" class="clip layer-full" data-start="0" data-duration="{hook_dur}" data-track-index="1">
+  <div id="hook_wrap" class="clip layer-full" data-start="0" data-duration="{hook_dur}" data-track-index="2">
     <div class="hook-wrap">
-      <div id="hook_box" class="hook-box">
-        <div id="hook_sheen" class="hook-sheen"></div>
-        {hook_html}
-      </div>
+      <div id="hook_title" class="hook-title">{hook_html}</div>
     </div>
   </div>
-  {''.join(cards_html_parts)}
   {''.join(caps_html_parts)}
   {cta_html}
 </div>
@@ -747,11 +367,9 @@ def render_hyperframes_overlay(
 (function() {{
   const W = {OUT_W}, H = {OUT_H};
   const TOTAL_DUR = {dur_str};
-  const CARDS = {cards_json};
   const CHUNKS = {chunks_json};
   const IMPACTS = {impacts_json};
 
-  // Deterministic seeded PRNG for consistent bokeh sparks across worker processes
   function mulberry32(a) {{
     return function() {{
       let t = a += 0x6D2B79F5;
@@ -761,24 +379,22 @@ def render_hyperframes_overlay(
     }};
   }}
   const rand = mulberry32(202607);
-  const SPARKS = Array.from({{ length: 44 }}, (_, i) => ({{
+  const SPARKS = Array.from({{ length: 34 }}, (_, i) => ({{
     x0: rand() * W,
     y0: rand() * H,
-    vx: (rand() - 0.5) * 68,
-    vy: -65 - rand() * 120,
-    r: 2.6 + rand() * 6.0,
-    kind: i % 4,
+    vx: (rand() - 0.5) * 64,
+    vy: -60 - rand() * 110,
+    r: 2.2 + rand() * 4.5,
     phase: rand() * Math.PI * 2,
-    spin: (rand() - 0.5) * 4.5,
-    color: i % 3 === 0 ? "0, 229, 255" : (i % 3 === 1 ? "255, 214, 10" : "255, 92, 64"),
+    color: i % 2 === 0 ? "0, 229, 255" : "255, 214, 10",
   }}));
 
   const ANGLES = Array.from({{ length: 44 }}, (_, i) => {{
     const base = (i / 44) * Math.PI * 2;
     return {{
       ang: base + (rand() - 0.5) * 0.08,
-      w: 1.8 + rand() * 3.0,
-      rIn: 0.39 + rand() * 0.14,
+      w: 1.8 + rand() * 2.8,
+      rIn: 0.40 + rand() * 0.14,
       warm: i % 2 === 0,
     }};
   }});
@@ -789,55 +405,26 @@ def render_hyperframes_overlay(
   function renderFx(t) {{
     ctx.clearRect(0, 0, W, H);
 
-    // 1. Live animated EQ visualizer bars (top-right safe band, dancing smoothly every frame)
-    const eqBars = 9;
-    const eqX0 = 492, eqY0 = 56, barW = 6, gapX = 4;
-    for (let b = 0; b < eqBars; b++) {{
-      const wave = 0.35 + 0.65 * Math.abs(Math.sin(t * (7.5 + b * 1.1) + b * 0.85));
-      const bh = 6 + wave * 24;
-      ctx.fillStyle = b % 2 === 0 ? "rgba(255, 214, 10, 0.85)" : "rgba(0, 229, 255, 0.85)";
-      ctx.fillRect(eqX0 + b * (barW + gapX), eqY0 - bh * 0.5, barW, bh);
-    }}
-
-    // 2. Continuous floating sparks & neon geometric motes across entire Reel
+    // Floating light sparks along frame periphery
     for (let i = 0; i < SPARKS.length; i++) {{
       const p = SPARKS[i];
-      const x = ((p.x0 + p.vx * t + Math.sin(t * 2.8 + p.phase) * 24) % W + W) % W;
+      const x = ((p.x0 + p.vx * t + Math.sin(t * 2.6 + p.phase) * 20) % W + W) % W;
       const y = ((p.y0 + p.vy * t) % H + H) % H;
-      const edgeBias = (x < 105 || x > W - 120 || y < 235 || y > H - 245) ? 0.66 : 0.25;
-      const alpha = edgeBias * (0.45 + 0.55 * Math.sin(t * 4.5 + p.phase));
-      if (alpha <= 0.06) continue;
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(p.spin * t);
+      const edgeBias = (x < 105 || x > W - 120 || y < 220 || y > H - 240) ? 0.55 : 0.18;
+      const alpha = edgeBias * (0.45 + 0.55 * Math.sin(t * 4.2 + p.phase));
+      if (alpha <= 0.05) continue;
+      ctx.beginPath();
+      ctx.arc(x, y, p.r, 0, Math.PI * 2);
       ctx.fillStyle = `rgba(${{p.color}}, ${{alpha.toFixed(3)}})`;
-      ctx.strokeStyle = `rgba(${{p.color}}, ${{alpha.toFixed(3)}})`;
-      if (p.kind === 0) {{
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.moveTo(-p.r, 0); ctx.lineTo(p.r, 0);
-        ctx.moveTo(0, -p.r); ctx.lineTo(0, p.r);
-        ctx.stroke();
-      }} else if (p.kind === 1) {{
-        const d = p.r * 0.9;
-        ctx.beginPath();
-        ctx.moveTo(0, -d); ctx.lineTo(d, 0); ctx.lineTo(0, d); ctx.lineTo(-d, 0);
-        ctx.closePath();
-        ctx.fill();
-      }} else {{
-        ctx.beginPath();
-        ctx.arc(0, 0, p.r, 0, Math.PI * 2);
-        ctx.fill();
-      }}
-      ctx.restore();
+      ctx.fill();
     }}
 
-    // 3. Impact bursts: comic edge speed-lines + double radial shockwave rings on beats
+    // Radial edge speed-lines + expanding shockwave rings synced to cuts/subcuts
     const cx = W * 0.5, cy = H * 0.44;
     for (let i = 0; i < IMPACTS.length; i++) {{
       const dt = t - IMPACTS[i];
-      if (dt < 0 || dt > 0.60) continue;
-      const u = dt / 0.60;
+      if (dt < 0 || dt > 0.58) continue;
+      const u = dt / 0.58;
       const env = Math.sin(Math.min(1, u * 3.2) * (Math.PI / 2)) * Math.pow(1 - u, 1.35);
 
       ctx.save();
@@ -850,26 +437,16 @@ def render_hyperframes_overlay(
         ctx.lineTo(cx + Math.cos(s.ang) * r2, cy + Math.sin(s.ang) * r2);
         ctx.lineWidth = s.w * env;
         ctx.strokeStyle = s.warm
-          ? `rgba(255, 214, 10, ${{(0.52 * env).toFixed(3)}})`
-          : `rgba(0, 229, 255, ${{(0.42 * env).toFixed(3)}})`;
+          ? `rgba(255, 214, 10, ${{(0.48 * env).toFixed(3)}})`
+          : `rgba(0, 229, 255, ${{(0.38 * env).toFixed(3)}})`;
         ctx.stroke();
       }}
 
-      const ringR = 50 + u * 460;
       ctx.beginPath();
-      ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
-      ctx.lineWidth = Math.max(1.2, 6.5 * (1 - u));
-      ctx.strokeStyle = `rgba(255, 225, 53, ${{(0.46 * (1 - u)).toFixed(3)}})`;
+      ctx.arc(cx, cy, 55 + u * 450, 0, Math.PI * 2);
+      ctx.lineWidth = Math.max(1.2, 6.0 * (1 - u));
+      ctx.strokeStyle = `rgba(255, 225, 53, ${{(0.42 * (1 - u)).toFixed(3)}})`;
       ctx.stroke();
-
-      if (u > 0.12) {{
-        const u2 = (u - 0.12) / 0.88;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 40 + u2 * 390, 0, Math.PI * 2);
-        ctx.lineWidth = Math.max(1, 4.0 * (1 - u2));
-        ctx.strokeStyle = `rgba(0, 229, 255, ${{(0.34 * (1 - u2)).toFixed(3)}})`;
-        ctx.stroke();
-      }}
       ctx.restore();
     }}
   }}
@@ -879,67 +456,11 @@ def render_hyperframes_overlay(
   const tl = gsap.timeline({{ paused: true }});
   tl.fromTo("#prog_bar", {{ scaleX: 0 }}, {{ scaleX: 1, duration: TOTAL_DUR, ease: "none" }}, 0);
 
-  // Subtle living pulse on brand indicator dot (finite repeats, no repeat:-1)
-  const dotCycles = Math.max(1, Math.floor(TOTAL_DUR / 1.2));
-  tl.fromTo("#brand_dot", {{ scale: 0.85, opacity: 0.75 }}, {{
-    scale: 1.32, opacity: 1, duration: 0.6, yoyo: true, repeat: dotCycles * 2 - 1, ease: "sine.inOut"
+  // Floating outlined hook title entrance + exit
+  tl.fromTo("#hook_title", {{ y: -42, scale: 0.74, opacity: 0 }}, {{
+    y: 0, scale: 1, opacity: 1, duration: 0.36, ease: "back.out(1.8)"
   }}, 0);
-
-  // Explosive hook entrance + glossy light sheen sweep + clean exit
-  tl.fromTo("#hook_box", {{ y: -55, scale: 0.76, opacity: 0 }}, {{ y: 0, scale: 1, opacity: 1, duration: 0.42, ease: "back.out(1.7)" }}, 0);
-  tl.fromTo("#hook_sheen", {{ x: -40 }}, {{ x: 820, duration: 0.65, ease: "power2.inOut", immediateRender: false }}, 0.55);
-  if ({hook_dur} > 2.8) {{
-    tl.fromTo("#hook_sheen", {{ x: -40 }}, {{ x: 820, duration: 0.65, ease: "power2.inOut", immediateRender: false }}, 2.15);
-  }}
-  tl.to("#hook_box", {{ y: -36, opacity: 0, scale: 0.92, duration: 0.28, ease: "power2.in" }}, Math.max(0.5, {hook_dur} - 0.30));
-
-  // Timed floating motion-graphics cards & emoji bursts
-  for (const c of CARDS) {{
-    const t0 = c.start_s;
-    const tEnd = t0 + c.duration_s;
-    const cid = c.id;
-    if (c.visual_type === "stat_bar") {{
-      tl.fromTo(`#${{cid}}_box`, {{ x: -160, scale: 0.82, opacity: 0 }}, {{
-        x: 0, scale: 1, opacity: 1, duration: 0.38, ease: "back.out(1.55)", immediateRender: false
-      }}, t0);
-      tl.fromTo(`#${{cid}}_fill`, {{ scaleX: 0 }}, {{
-        scaleX: 1, duration: 0.78, ease: "power3.out", immediateRender: false
-      }}, t0 + 0.12);
-      tl.to(`#${{cid}}_box`, {{ x: -140, opacity: 0, duration: 0.26, ease: "power2.in" }}, tEnd - 0.28);
-    }} else if (c.visual_type === "myth_stamp") {{
-      tl.fromTo(`#${{cid}}_box`, {{ scale: 1.85, rotation: -16, opacity: 0 }}, {{
-        scale: 1, rotation: -4, opacity: 1, duration: 0.32, ease: "back.out(1.8)", immediateRender: false
-      }}, t0);
-      tl.to(`#${{cid}}_box`, {{ scale: 1.04, duration: 0.16, yoyo: true, repeat: 1 }}, t0 + 0.36);
-      tl.to(`#${{cid}}_box`, {{ scale: 0.7, opacity: 0, duration: 0.24, ease: "power2.in" }}, tEnd - 0.26);
-    }} else if (c.visual_type === "emoji_burst") {{
-      const dirs = [
-        {{ x0: 15, y0: 110, x: 55, y: 20, r: -18 }},
-        {{ x0: 110, y0: 145, x: 165, y: 55, r: 22 }},
-        {{ x0: 35, y0: 215, x: 95, y: 125, r: 14 }},
-        {{ x0: 145, y0: 235, x: 210, y: 140, r: -24 }},
-      ];
-      for (let ei = 0; ei < 4; ei++) {{
-        const d = dirs[ei];
-        const delay = ei * 0.08;
-        tl.fromTo(`#${{cid}}_e${{ei}}`,
-          {{ x: d.x0, y: d.y0, scale: 0.25, rotation: 0, opacity: 0 }},
-          {{ x: d.x, y: d.y, scale: 1.15, rotation: d.r, opacity: 1, duration: 0.55, ease: "back.out(1.6)", immediateRender: false }},
-          t0 + delay
-        );
-        tl.to(`#${{cid}}_e${{ei}}`,
-          {{ y: d.y - 55, scale: 0.8, opacity: 0, duration: 0.38, ease: "power2.in" }},
-          tEnd - 0.42 + delay * 0.4
-        );
-      }}
-    }} else {{
-      tl.fromTo(`#${{cid}}_box`, {{ x: -135, scale: 0.82, opacity: 0 }}, {{
-        x: 0, scale: 1, opacity: 1, duration: 0.36, ease: "back.out(1.6)", immediateRender: false
-      }}, t0);
-      tl.to(`#${{cid}}_box`, {{ y: -6, duration: 0.55, yoyo: true, repeat: 2, ease: "sine.inOut" }}, t0 + 0.38);
-      tl.to(`#${{cid}}_box`, {{ x: -120, opacity: 0, duration: 0.25, ease: "power2.in" }}, tEnd - 0.27);
-    }}
-  }}
+  tl.to("#hook_title", {{ y: -24, opacity: 0, scale: 0.90, duration: 0.24, ease: "power2.in" }}, Math.max(0.5, {hook_dur} - 0.26));
 
   // Kinetic RTL Hebrew word-by-word captions with punchy bounce & alternating tilt
   for (let ci = 0; ci < CHUNKS.length; ci++) {{
@@ -965,21 +486,14 @@ def render_hyperframes_overlay(
     tl.set(boxSel, {{ opacity: 0 }}, ch.end_s);
   }}
 
-  // Interactive poll CTA in final seconds
   if ({cta_dur} > 0) {{
     const c0 = {cta_start};
-    tl.fromTo("#cta_box", {{ y: 45, scale: 0.85, opacity: 0 }}, {{
-      y: 0, scale: 1, opacity: 1, duration: 0.36, ease: "back.out(1.6)", immediateRender: false
-    }}, c0);
-    tl.fromTo("#cta_share", {{ y: 24, scale: 0.85, opacity: 0 }}, {{
+    tl.fromTo("#cta_text", {{ y: 28, scale: 0.82, opacity: 0 }}, {{
       y: 0, scale: 1, opacity: 1, duration: 0.34, ease: "back.out(1.7)", immediateRender: false
-    }}, c0 + 0.18);
-    tl.to("#cta_p1", {{ scale: 1.10, duration: 0.35, yoyo: true, repeat: 5, ease: "sine.inOut" }}, c0 + 0.5);
-    tl.to("#cta_p2", {{ scale: 1.10, duration: 0.35, yoyo: true, repeat: 5, ease: "sine.inOut" }}, c0 + 0.85);
-    tl.to("#cta_share", {{ scale: 1.06, duration: 0.42, yoyo: true, repeat: 4, ease: "sine.inOut" }}, c0 + 0.6);
+    }}, c0);
+    tl.to("#cta_text", {{ scale: 1.08, duration: 0.42, yoyo: true, repeat: 5, ease: "sine.inOut" }}, c0 + 0.45);
   }}
 
-  // Sync canvas fx deterministically across any GSAP scrub step
   tl.to({{}}, {{ duration: TOTAL_DUR, onUpdate: function() {{ renderFx(tl.time()); }} }}, 0);
   renderFx(0);
 
@@ -1028,4 +542,4 @@ def render_hyperframes_overlay(
             f"STDOUT: {proc.stdout[-800:]}\nSTDERR: {proc.stderr[-1000:]}"
         )
 
-    return out_webm, sfx_cues
+    return out_webm, []
