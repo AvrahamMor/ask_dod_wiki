@@ -11,6 +11,8 @@ brand/loops/
 brand/poses_anim/
 brand/sfx/
 episodes/**/*.mp4
+episodes/**/*.webm
+episodes/**/hf_overlay/
 episodes/**/*.wav
 episodes/**/*.jpg
 episodes/**/*.png

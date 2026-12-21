@@ -258,6 +258,13 @@ def _ease_out_cubic(u: float) -> float:
     return 1.0 - (1.0 - u) ** 3
 
 
+def _ease_in_out_cubic(u: float) -> float:
+    u = max(0.0, min(1.0, u))
+    if u < 0.5:
+        return 4.0 * u * u * u
+    return 1.0 - ((-2.0 * u + 2.0) ** 3) / 2.0
+
+
 def _transform_frame(
     src_bgr: np.ndarray,
     motion: str,
@@ -266,52 +273,67 @@ def _transform_frame(
     energy: float,
     is_puppet: bool,
     cut_seed: int,
+    global_idx: int = 0,
 ) -> np.ndarray:
     """
-    Single-pass affine transform applying calm camera glides (zoom/pan) and gentle speech poise
-    with zero jarring screen shake.
+    Single-pass affine transform applying energetic camera glides (zoom/pan),
+    punchy cut entry settle, subtle handheld float, and lively speech-synced puppet poise.
     """
     sh, sw = src_bgr.shape[:2]
     u = local_idx / float(max(1, cut_frames - 1))
     fit_scale = max(OUT_W / float(sw), OUT_H / float(sh))
 
-    cam_zoom = 1.0
+    cam_zoom = 1.01
     cam_dx = 0.0
     cam_dy = 0.0
     cam_deg = 0.0
 
     if motion == "zoom_in":
-        cam_zoom = 1.005 + 0.042 * _ease_out_cubic(u)
+        cam_zoom = 1.01 + 0.13 * _ease_out_cubic(u)
     elif motion == "zoom_out":
-        cam_zoom = 1.048 - 0.042 * u
+        cam_zoom = 1.15 - 0.135 * _ease_in_out_cubic(u)
     elif motion == "pan_right":
-        cam_zoom = 1.055
-        cam_dx = (0.018 - 0.036 * u) * OUT_W
+        cam_zoom = 1.10 + 0.03 * math.sin(u * math.pi)
+        cam_dx = (0.042 - 0.084 * _ease_in_out_cubic(u)) * OUT_W
+        cam_dy = math.sin(u * math.pi) * 8.0
     elif motion == "pan_left":
-        cam_zoom = 1.055
-        cam_dx = (-0.018 + 0.036 * u) * OUT_W
+        cam_zoom = 1.10 + 0.03 * math.sin(u * math.pi)
+        cam_dx = (-0.042 + 0.084 * _ease_in_out_cubic(u)) * OUT_W
+        cam_dy = math.sin(u * math.pi) * 8.0
     elif motion == "shake_angry":
-        cam_zoom = 1.01 + 0.052 * _ease_out_cubic(u)
-        if local_idx < 8:
-            decay = (1.0 - local_idx / 8.0) ** 2
-            cam_dx = math.sin(local_idx * 1.6 + cut_seed) * 2.0 * decay
-            cam_dy = math.cos(local_idx * 1.9 + cut_seed) * 1.5 * decay
-            cam_deg = math.sin(local_idx * 1.3) * 0.20 * decay
+        cam_zoom = 1.03 + 0.11 * _ease_out_cubic(u) + 0.025 * min(energy, 1.0)
+        if local_idx < 12:
+            decay = (1.0 - local_idx / 12.0) ** 2
+            cam_dx = math.sin(local_idx * 1.45 + cut_seed) * 6.5 * decay
+            cam_dy = math.cos(local_idx * 1.75 + cut_seed) * 5.0 * decay
+            cam_deg = math.sin(local_idx * 1.2) * 0.70 * decay
     else:
-        cam_zoom = 1.005 + 0.038 * u
+        cam_zoom = 1.015 + 0.11 * _ease_out_cubic(u)
+
+    # Elastic cut-entry settle in the first ~0.23s so every cut lands with energy
+    if local_idx < 7:
+        eu = 1.0 - (local_idx / 7.0)
+        cam_zoom += 0.042 * (eu ** 2)
+
+    # Subtle continuous handheld drift on illustrated/static scenes so visuals stay alive
+    t_glob = global_idx / float(FPS)
+    if not is_puppet:
+        cam_dx += math.sin(t_glob * 2.1 + cut_seed * 1.3) * 4.5
+        cam_dy += math.cos(t_glob * 1.7 + cut_seed * 0.9) * 3.8
+        cam_deg += math.sin(t_glob * 1.3 + cut_seed) * 0.35
 
     sx = fit_scale * cam_zoom
     sy = sx
     puppet_dy = 0.0
 
     if is_puppet:
-        e_clamped = min(energy, 1.0)
-        stretch = 0.004 * e_clamped
+        e_clamped = min(max(energy, 0.0), 1.0)
+        breath = math.sin(t_glob * 3.4 + cut_seed * 0.7)
+        stretch = 0.015 * e_clamped + 0.004 * breath
         sy *= 1.0 + stretch
-        sx *= 1.0 - stretch * 0.4
-        puppet_dy = -1.6 * e_clamped
-        if e_clamped > 0.08:
-            cam_deg += 0.16 * math.sin((local_idx + cut_seed * 5) * 0.10)
+        sx *= 1.0 - stretch * 0.45
+        puppet_dy = -10.5 * e_clamped + 2.8 * breath
+        cam_deg += 1.25 * math.sin(t_glob * 3.0 + cut_seed * 2.1) * (0.28 + 0.72 * e_clamped)
 
     min_safe = fit_scale * 1.015
     sx = max(sx, min_safe)
@@ -339,13 +361,113 @@ def _transform_frame(
     )
 
 
+def _transition_blend(
+    prev_bgr: np.ndarray,
+    next_bgr: np.ndarray,
+    u: float,
+    style: str,
+) -> np.ndarray:
+    """Apply fast dynamic transition (whip slide, zoom punch, or snap flash) across cut seams."""
+    u = max(0.0, min(1.0, u))
+    eu = _ease_in_out_cubic(u)
+
+    if style in ("whip_left", "whip_right"):
+        sign = -1.0 if style == "whip_left" else 1.0
+        shift_prev = int(round(sign * eu * OUT_W))
+        shift_next = int(round(-sign * (1.0 - eu) * OUT_W))
+        blur_px = max(1, int(round(math.sin(u * math.pi) * 24.0)))
+        canvas = np.empty_like(next_bgr)
+
+        # Slide blurred outgoing frame out and blurred incoming frame in
+        m_out = np.float32([[1, 0, shift_prev], [0, 1, 0]])
+        m_in = np.float32([[1, 0, shift_next], [0, 1, 0]])
+        p_warped = cv2.warpAffine(prev_bgr, m_out, (OUT_W, OUT_H), borderMode=cv2.BORDER_REPLICATE)
+        n_warped = cv2.warpAffine(next_bgr, m_in, (OUT_W, OUT_H), borderMode=cv2.BORDER_REPLICATE)
+
+        split_x = max(0, min(OUT_W, int(round(OUT_W * (1.0 - eu))) if sign < 0 else int(round(OUT_W * eu))))
+        if sign < 0:
+            canvas[:, :split_x] = p_warped[:, :split_x]
+            canvas[:, split_x:] = n_warped[:, split_x:]
+        else:
+            canvas[:, :split_x] = n_warped[:, :split_x]
+            canvas[:, split_x:] = p_warped[:, split_x:]
+
+        if blur_px > 2:
+            canvas = cv2.blur(canvas, (blur_px, 1))
+        return canvas
+
+    if style == "zoom_punch":
+        # Outgoing surges forward while incoming snaps down with brief bright energy peak
+        s_out = 1.0 + 0.22 * eu
+        s_in = 1.18 - 0.18 * eu
+        m_out = cv2.getRotationMatrix2D((OUT_W * 0.5, OUT_H * 0.5), 0.0, s_out)
+        m_in = cv2.getRotationMatrix2D((OUT_W * 0.5, OUT_H * 0.5), 0.0, s_in)
+        p_zoom = cv2.warpAffine(prev_bgr, m_out, (OUT_W, OUT_H), borderMode=cv2.BORDER_REPLICATE)
+        n_zoom = cv2.warpAffine(next_bgr, m_in, (OUT_W, OUT_H), borderMode=cv2.BORDER_REPLICATE)
+        mixed = cv2.addWeighted(p_zoom, 1.0 - eu, n_zoom, eu, 0.0)
+        flash = math.sin(u * math.pi) * 26.0
+        if flash > 1.0:
+            mixed = np.clip(mixed.astype(np.float32) + flash, 0, 255).astype(np.uint8)
+        return mixed
+
+    # flash_pop: quick 3-5 frame punchy white highlight fade
+    mixed = cv2.addWeighted(prev_bgr, 1.0 - eu, next_bgr, eu, 0.0)
+    flash = math.sin(u * math.pi) * 32.0
+    if flash > 1.0:
+        mixed = np.clip(mixed.astype(np.float32) + flash, 0, 255).astype(np.uint8)
+    return mixed
+
+
+def _get_raw_frame(
+    bank: AssetBank,
+    seg: dict[str, Any],
+    f_idx: int,
+    visemes: list[str],
+    blinks: list[bool],
+    norm_e: np.ndarray,
+) -> np.ndarray:
+    s_f = seg["start_frame"]
+    kind = seg["kind"]
+    motion = seg["motion"]
+    path = seg["path"]
+    pose_key = seg["pose_key"]
+    c_idx = seg["idx"]
+    cut_len = seg["end_frame"] - s_f
+    local_idx = f_idx - s_f
+    energy = float(norm_e[f_idx])
+
+    if kind == "pose_anim":
+        sprites = bank.get_pose_sprites(path, pose_key)
+        key = f"{visemes[f_idx]}_blink" if blinks[f_idx] else visemes[f_idx]
+        src = sprites[key]
+        is_puppet = True
+    elif kind == "loop_mp4":
+        src = bank.get_loop_frame(path, local_idx)
+        is_puppet = False
+    else:
+        src = bank.get_static_image(path)
+        is_puppet = False
+
+    return _transform_frame(
+        src,
+        motion=motion,
+        local_idx=local_idx,
+        cut_frames=cut_len,
+        energy=energy,
+        is_puppet=is_puppet,
+        cut_seed=c_idx + 1,
+        global_idx=f_idx,
+    )
+
+
 def build_sfx_track(
     project_root: Path,
     cut_schedule: list[dict[str, Any]],
     total_dur: float,
     out_wav: Path,
+    extra_cues: list[tuple[float, str]] | None = None,
 ) -> Path | None:
-    """Place punchy cartoon SFX at transition points with anti-clutter spacing."""
+    """Place punchy cartoon SFX at transition points & card reveals with anti-clutter spacing."""
     sfx_dir = project_root / "brand" / "sfx"
     loaded: dict[str, np.ndarray] = {}
     for name in ("whoosh", "pop", "ding", "boom"):
@@ -358,6 +480,7 @@ def build_sfx_track(
 
     mix = np.zeros(max(1, int(round(total_dur * SFX_SR))), dtype=np.float32)
     last_sfx_t = -10.0
+    placed_times: list[float] = []
 
     for idx, cut in enumerate(cut_schedule):
         t0 = float(cut["t_start"])
@@ -377,7 +500,7 @@ def build_sfx_track(
 
         if cue not in loaded:
             continue
-        if idx > 0 and (t0 - last_sfx_t) < 0.85 and not cut.get("sfx"):
+        if idx > 0 and (t0 - last_sfx_t) < 0.75 and not cut.get("sfx"):
             continue
 
         fx = loaded[cue]
@@ -388,6 +511,21 @@ def build_sfx_track(
         if end_sample > start_sample:
             mix[start_sample:end_sample] += fx[: end_sample - start_sample] * gain
             last_sfx_t = t0
+            placed_times.append(t0)
+
+    for raw_t, raw_cue in (extra_cues or []):
+        cue = (raw_cue or "pop").strip().lower()
+        if cue not in loaded:
+            continue
+        t0 = float(raw_t)
+        if any(abs(t0 - pt) < 0.55 for pt in placed_times):
+            continue
+        fx = loaded[cue]
+        start_sample = max(0, int(round(t0 * SFX_SR)))
+        end_sample = min(len(mix), start_sample + len(fx))
+        if end_sample > start_sample:
+            mix[start_sample:end_sample] += fx[: end_sample - start_sample] * 0.32
+            placed_times.append(t0)
 
     if float(np.abs(mix).max()) < 1e-5:
         return None
@@ -409,11 +547,14 @@ def render_animated_reel(
     tail_s: float = 0.6,
     speed_factor: float = 1.12,
     project_root: Path | None = None,
+    overlay_webm: Path | None = None,
+    extra_sfx_cues: list[tuple[float, str]] | None = None,
 ) -> float:
     """
     Render full 9:16 30fps cartoon-animated Reel MP4 via rawvideo pipe:
-    - Crisp pixel-locked sprite lip-sync ('closed'|'quarter'|'mid'|'wide') + eye blinks
-    - Calm camera glides + comic scenes + procedural SFX + RTL ASS captions + background music
+    - Crisp pixel-locked sprite lip-sync ('closed'|'mid'|'wide') + eye blinks
+    - Energetic camera glides, whip-pan/zoom transitions & comic scenes
+    - Optional transparent HyperFrames WebM overlay (or RTL ASS captions fallback) + SFX + music
     """
     root = project_root or Path(__file__).resolve().parent.parent
     norm_e, visemes, blinks, total_dur = analyze_narration_lip_sync(
@@ -426,7 +567,10 @@ def render_animated_reel(
     total_frames = len(visemes)
     bank = AssetBank(root, ffmpeg_bin)
 
-    weights = [max(0.2, float(c.get("weight", 1.0))) for c in cuts]
+    weights = [
+        max(0.2, float(c.get("weight") or ((float(c["end_s"]) - float(c["start_s"])) if "end_s" in c else 1.0)))
+        for c in cuts
+    ]
     weight_sum = sum(weights)
 
     cut_schedule: list[dict[str, Any]] = []
@@ -456,10 +600,11 @@ def render_animated_reel(
         frame_cursor = end_frame
 
     sfx_wav = out_mp4.parent / "sfx_track.wav"
-    built_sfx = build_sfx_track(root, cut_schedule, total_dur, sfx_wav)
+    built_sfx = build_sfx_track(root, cut_schedule, total_dur, sfx_wav, extra_cues=extra_sfx_cues)
 
     rel_ass = ass_path.relative_to(root).as_posix()
     has_theme = theme_mp3.exists()
+    use_overlay = overlay_webm is not None and overlay_webm.exists() and overlay_webm.stat().st_size > 1024
 
     cmd = [
         ffmpeg_bin,
@@ -483,6 +628,12 @@ def render_animated_reel(
         str(narration_wav),
     ]
     next_idx = 2
+    ov_idx = None
+    if use_overlay:
+        cmd += ["-c:v", "libvpx-vp9", "-i", str(overlay_webm)]
+        ov_idx = next_idx
+        next_idx += 1
+
     sfx_idx = None
     if built_sfx is not None:
         cmd += ["-i", str(built_sfx)]
@@ -498,7 +649,11 @@ def render_animated_reel(
     delay_ms = int(round(audio_delay_s * 1000))
     tempo_filter = f"atempo={speed_factor:.3f}," if abs(speed_factor - 1.0) > 0.001 else ""
 
-    v_filter = f"[0:v]ass={rel_ass}[vout]"
+    if ov_idx is not None:
+        v_filter = f"[0:v][{ov_idx}:v]overlay=0:0:eof_action=pass:format=auto[vout]"
+    else:
+        v_filter = f"[0:v]ass={rel_ass}[vout]"
+
     a_filters = [
         f"[1:a]{tempo_filter}adelay={delay_ms}|{delay_ms},apad=whole_dur={total_dur:.3f},volume=1.42[va]"
     ]
@@ -552,8 +707,9 @@ def render_animated_reel(
         str(out_mp4),
     ]
 
+    overlay_tag = " + HyperFrames WebM" if use_overlay else " + ASS captions"
     print(
-        f"Rendering crisp cartoon sprite Reel ({len(cut_schedule)} cuts, {total_frames} frames @ {FPS}fps, {total_dur:.2f}s)..."
+        f"Rendering crisp cartoon sprite Reel ({len(cut_schedule)} cuts{overlay_tag}, {total_frames} frames @ {FPS}fps, {total_dur:.2f}s)..."
     )
     proc = subprocess.Popen(
         cmd,
@@ -564,57 +720,32 @@ def render_animated_reel(
     )
     assert proc.stdin is not None
 
+    trans_len = 5
     try:
-        for seg in cut_schedule:
+        for idx, seg in enumerate(cut_schedule):
             s_f = seg["start_frame"]
             e_f = seg["end_frame"]
             cut_len = e_f - s_f
-            kind = seg["kind"]
-            motion = seg["motion"]
-            path = seg["path"]
-            pose_key = seg["pose_key"]
-            c_idx = seg["idx"]
+            prev_seg = cut_schedule[idx - 1] if idx > 0 else None
 
-            if kind == "pose_anim":
-                sprites = bank.get_pose_sprites(path, pose_key)
-                for f in range(s_f, e_f):
-                    key = f"{visemes[f]}_blink" if blinks[f] else visemes[f]
-                    frame = _transform_frame(
-                        sprites[key],
-                        motion=motion,
-                        local_idx=f - s_f,
-                        cut_frames=cut_len,
-                        energy=float(norm_e[f]),
-                        is_puppet=True,
-                        cut_seed=c_idx + 1,
-                    )
-                    proc.stdin.write(frame.tobytes())
-            elif kind == "loop_mp4":
-                for f in range(s_f, e_f):
-                    raw_frame = bank.get_loop_frame(path, f - s_f)
-                    frame = _transform_frame(
-                        raw_frame,
-                        motion=motion,
-                        local_idx=f - s_f,
-                        cut_frames=cut_len,
-                        energy=float(norm_e[f]),
-                        is_puppet=False,
-                        cut_seed=c_idx + 1,
-                    )
-                    proc.stdin.write(frame.tobytes())
-            else:
-                img = bank.get_static_image(path)
-                for f in range(s_f, e_f):
-                    frame = _transform_frame(
-                        img,
-                        motion=motion,
-                        local_idx=f - s_f,
-                        cut_frames=cut_len,
-                        energy=float(norm_e[f]),
-                        is_puppet=False,
-                        cut_seed=c_idx + 1,
-                    )
-                    proc.stdin.write(frame.tobytes())
+            trans_style = "flash_pop"
+            if prev_seg is not None:
+                sfx_tag = (seg.get("sfx") or "").lower()
+                if sfx_tag == "whoosh" or seg["kind"] != prev_seg["kind"]:
+                    trans_style = "whip_left" if (idx % 2 == 1) else "whip_right"
+                elif sfx_tag == "boom" or seg.get("motion") == "shake_angry":
+                    trans_style = "zoom_punch"
+
+            do_trans = min(trans_len, max(0, cut_len - 2)) if (prev_seg is not None and cut_len >= 6) else 0
+
+            for f in range(s_f, e_f):
+                frame = _get_raw_frame(bank, seg, f, visemes, blinks, norm_e)
+                local_idx = f - s_f
+                if do_trans > 0 and local_idx < do_trans and prev_seg is not None:
+                    prev_frame = _get_raw_frame(bank, prev_seg, f, visemes, blinks, norm_e)
+                    u_t = (local_idx + 1) / float(do_trans + 1)
+                    frame = _transition_blend(prev_frame, frame, u_t, trans_style)
+                proc.stdin.write(frame.tobytes())
         proc.stdin.close()
     except BrokenPipeError:
         pass

@@ -27,6 +27,7 @@ if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from anim_renderer import render_animated_reel
+from hyperframes_overlay import render_hyperframes_overlay
 
 
 def ensure_api_key() -> str:
@@ -461,6 +462,7 @@ def main():
     parser.add_argument("--episode-dir", required=True, help="Path to episode folder containing episode.json")
     parser.add_argument("--reuse-audio", action="store_true", help="Reuse existing narration.wav & transcribe_dump.json")
     parser.add_argument("--reuse-images", action="store_true", help="Reuse existing topic images if present")
+    parser.add_argument("--no-hyperframes", action="store_true", help="Skip HyperFrames WebM overlay and burn plain ASS captions")
     args = parser.parse_args()
 
     ep_dir = Path(args.episode_dir).resolve()
@@ -522,6 +524,27 @@ def main():
             for fut in as_completed(futs):
                 fut.result()
 
+    overlay_webm: Path | None = None
+    extra_sfx_cues: list[tuple[float, str]] = []
+    if not args.no_hyperframes:
+        try:
+            hf_out = ep_dir / "overlay.webm"
+            print("Rendering free HyperFrames motion-graphics overlay...")
+            overlay_webm, extra_sfx_cues = render_hyperframes_overlay(
+                ep,
+                aligned_words,
+                est_total,
+                audio_delay_s,
+                speed_factor,
+                hf_out,
+                work_dir=ep_dir / "hf_overlay",
+            )
+            print(f"[HyperFrames] Overlay ready: {overlay_webm.name} ({len(extra_sfx_cues)} card SFX cues)")
+        except Exception as hf_exc:
+            overlay_webm = None
+            extra_sfx_cues = []
+            print(f"[HyperFrames] Fallback to plain ASS captions due to non-fatal error: {hf_exc}")
+
     final_mp4 = ep_dir / "final_reel.mp4"
     theme_mp3 = PROJECT_ROOT / config["theme_music_path"]
     actual_dur = render_animated_reel(
@@ -536,6 +559,8 @@ def main():
         tail_s=tail_s,
         speed_factor=speed_factor,
         project_root=PROJECT_ROOT,
+        overlay_webm=overlay_webm,
+        extra_sfx_cues=extra_sfx_cues,
     )
     previews = extract_previews(ffmpeg_bin, final_mp4, ep_dir, actual_dur)
     print(f"SUCCESS! Final Reel rendered: {final_mp4} ({actual_dur:.2f}s)")
