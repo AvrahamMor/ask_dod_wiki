@@ -117,8 +117,8 @@ class EpisodeDraft(BaseModel):
     )
     caption: str = Field(description="Punchy Hebrew caption with share trigger, comment debate question, and #תשאלואתדודויקי hashtags.")
     topic_images: list[TopicImageSpec] = Field(min_length=5, max_length=5)
-    cuts: list[CutSpec] = Field(min_length=16, max_length=20)
-    motion_cards: list[MotionCardSpec] = Field(min_length=4, max_length=6)
+    cuts: list[CutSpec] = Field(min_length=20, max_length=26)
+    motion_cards: list[MotionCardSpec] = Field(min_length=6, max_length=8)
 
 
 def setup_logging() -> logging.Logger:
@@ -207,14 +207,14 @@ Create Episode #{ep_num} (slug: {slug}) following these exact rules:
    Pure natural spoken Israeli Hebrew ONLY (never mix in Arabic, Russian, or gibberish words; avoid English letters; no brackets, no stage directions, no emojis, no speaker labels).
 4. caption: 2-4 punchy Hebrew lines with an engaging comment prompt + share line ("שלחו לחבר...") + relevant hashtags including #תשאלואתדודויקי #מדע #פסיכולוגיה #עובדות #רילס #הומורישראלי.
 5. topic_images: Exactly 5 entries for filenames scene_1.jpg through scene_5.jpg. Each prompt MUST be in English, describe a vivid vertical 9:16 stylized 3D comedy cartoon scene with bold readable visual humor illustrating that beat of the script (avoid computer screens/signs with text), preserve the exact character look ({char_prompt}) when Dod Wiki appears, and end with: "Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
-6. cuts: 16 to 20 fast punchy cuts alternating cleanly between:
+6. cuts: 20 to 26 rapid punchy cuts alternating cleanly between:
    - Talking cartoon poses with crisp pixel-locked sprite lip-sync & blinks (pose_angry.jpg, pose_shocked.jpg, pose_facepalm.jpg, pose_host.jpg — emphasize pose_angry.jpg, pose_shocked.jpg, and pose_facepalm.jpg for exaggerated comedic energy!)
    - All 5 custom comic scenes (scene_1.jpg .. scene_5.jpg — every scene_1..scene_5 must appear at least once!)
    - Optional calm reaction pose_smug.jpg for closing beat.
    (Do NOT include loop_*.mp4 entries.)
-   OPENING PACING RULE: Cuts #1, #2, and #3 MUST be fast rapid-fire cuts (weight 0.65-0.80) starting on pose_shocked.jpg or pose_angry.jpg with motion zoom_in and sfx pop, moving straight into scene_1.jpg with sfx whoosh so the first 6 seconds feel fast and dynamic. Vary remaining weights between 0.70 and 1.25. Never put two identical image_keys back-to-back. Vary motion across zoom_in, zoom_out, pan_right, pan_left, shake_angry, and use sfx ("whoosh", "pop", "ding", "boom") on hooks, scene reveals, and punchlines.
-7. motion_cards: 4 to 6 high-energy animated HUD cards / emoji bursts timed across the middle of the episode (between 5s and the final 6s CTA) so viewers see constant visual popups!
-   - Include at least 1 `stat_bar` (if a percentage/number/ratio fits), 1 `myth_stamp` (e.g. 'מיתוס!'), 1 `brain_tip`, and 1 `emoji_burst` (e.g. emoji '🤯🔥⚡💥', empty badge/headline).
+   OPENING PACING RULE: Cuts #1, #2, and #3 MUST be rapid-fire cuts (weight 0.55-0.75) starting on pose_shocked.jpg or pose_angry.jpg with motion zoom_in and sfx pop, moving straight into scene_1.jpg with sfx whoosh so the first 5 seconds explode with energy. Keep remaining cuts fast too (weights 0.65 to 1.15). Never put two identical image_keys back-to-back. Vary motion across zoom_in, zoom_out, pan_right, pan_left, shake_angry, and use sfx ("whoosh", "pop", "ding", "boom") on hooks, scene reveals, and punchlines.
+7. motion_cards: 6 to 8 high-energy animated HUD cards / emoji bursts timed across the episode (roughly every 5-6 seconds between 4.5s and the final 6s CTA) so viewers see constant visual motion!
+   - Include 1-2 `stat_bar` cards (percentages/numbers/ratios), 1-2 `myth_stamp` cards, 1-2 `brain_tip` cards, and 2-3 `emoji_burst` bursts (e.g. emoji '🤯🔥⚡💥', empty badge/headline).
    - Every `anchor_phrase` MUST be 2-4 exact consecutive Hebrew words copied verbatim from `script` where that point is spoken!
 """
 

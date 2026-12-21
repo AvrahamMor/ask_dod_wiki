@@ -276,66 +276,78 @@ def _transform_frame(
     global_idx: int = 0,
 ) -> np.ndarray:
     """
-    Single-pass affine transform applying energetic camera glides (zoom/pan),
-    punchy cut entry settle, subtle handheld float, and lively speech-synced puppet poise.
+    Single-pass affine transform applying bold kinetic camera glides (zoom/pan/punch),
+    audio-reactive zoom kicks, smooth orbital drift, and expressive speech-synced puppet bounce.
     """
     sh, sw = src_bgr.shape[:2]
     u = local_idx / float(max(1, cut_frames - 1))
     fit_scale = max(OUT_W / float(sw), OUT_H / float(sh))
 
-    cam_zoom = 1.01
+    e_clamped = min(max(energy, 0.0), 1.0)
+    cam_zoom = 1.02
     cam_dx = 0.0
     cam_dy = 0.0
     cam_deg = 0.0
 
     if motion == "zoom_in":
-        cam_zoom = 1.01 + 0.13 * _ease_out_cubic(u)
+        cam_zoom = 1.015 + 0.165 * _ease_out_cubic(u)
     elif motion == "zoom_out":
-        cam_zoom = 1.15 - 0.135 * _ease_in_out_cubic(u)
+        cam_zoom = 1.19 - 0.175 * _ease_in_out_cubic(u)
     elif motion == "pan_right":
-        cam_zoom = 1.10 + 0.03 * math.sin(u * math.pi)
-        cam_dx = (0.042 - 0.084 * _ease_in_out_cubic(u)) * OUT_W
-        cam_dy = math.sin(u * math.pi) * 8.0
+        cam_zoom = 1.14 + 0.04 * math.sin(u * math.pi)
+        cam_dx = (0.055 - 0.110 * _ease_in_out_cubic(u)) * OUT_W
+        cam_dy = math.sin(u * math.pi) * 14.0
+        cam_deg = -0.9 + 1.8 * u
     elif motion == "pan_left":
-        cam_zoom = 1.10 + 0.03 * math.sin(u * math.pi)
-        cam_dx = (-0.042 + 0.084 * _ease_in_out_cubic(u)) * OUT_W
-        cam_dy = math.sin(u * math.pi) * 8.0
+        cam_zoom = 1.14 + 0.04 * math.sin(u * math.pi)
+        cam_dx = (-0.055 + 0.110 * _ease_in_out_cubic(u)) * OUT_W
+        cam_dy = math.sin(u * math.pi) * 14.0
+        cam_deg = 0.9 - 1.8 * u
+    elif motion == "punch_tight":
+        side = 1.0 if (cut_seed % 2 == 0) else -1.0
+        cam_zoom = 1.24 + 0.08 * _ease_out_cubic(u)
+        cam_dx = side * (0.048 - 0.070 * _ease_in_out_cubic(u)) * OUT_W
+        cam_dy = -16.0 + 18.0 * u
+        cam_deg = side * (2.1 - 1.4 * u)
     elif motion == "shake_angry":
-        cam_zoom = 1.03 + 0.11 * _ease_out_cubic(u) + 0.025 * min(energy, 1.0)
-        if local_idx < 12:
-            decay = (1.0 - local_idx / 12.0) ** 2
-            cam_dx = math.sin(local_idx * 1.45 + cut_seed) * 6.5 * decay
-            cam_dy = math.cos(local_idx * 1.75 + cut_seed) * 5.0 * decay
-            cam_deg = math.sin(local_idx * 1.2) * 0.70 * decay
+        cam_zoom = 1.05 + 0.14 * _ease_out_cubic(u) + 0.04 * e_clamped
+        if local_idx < 15:
+            decay = (1.0 - local_idx / 15.0) ** 2
+            cam_dx = math.sin(local_idx * 1.45 + cut_seed) * 9.0 * decay
+            cam_dy = math.cos(local_idx * 1.75 + cut_seed) * 7.5 * decay
+            cam_deg = math.sin(local_idx * 1.25) * 1.15 * decay
     else:
-        cam_zoom = 1.015 + 0.11 * _ease_out_cubic(u)
+        cam_zoom = 1.02 + 0.14 * _ease_out_cubic(u)
 
-    # Elastic cut-entry settle in the first ~0.23s so every cut lands with energy
+    # Elastic cut-entry pop settle so every cut lands dynamically
     if local_idx < 7:
         eu = 1.0 - (local_idx / 7.0)
-        cam_zoom += 0.042 * (eu ** 2)
+        cam_zoom += 0.058 * (eu ** 2)
 
-    # Subtle continuous handheld drift on illustrated/static scenes so visuals stay alive
+    # Audio-reactive camera pulse: lens surges gently on loud syllables & punchlines
+    cam_zoom += 0.052 * (e_clamped ** 1.25)
+
+    # Continuous smooth handheld/orbital drift so frames are constantly breathing with motion
     t_glob = global_idx / float(FPS)
     if not is_puppet:
-        cam_dx += math.sin(t_glob * 2.1 + cut_seed * 1.3) * 4.5
-        cam_dy += math.cos(t_glob * 1.7 + cut_seed * 0.9) * 3.8
-        cam_deg += math.sin(t_glob * 1.3 + cut_seed) * 0.35
+        cam_dx += math.sin(t_glob * 2.5 + cut_seed * 1.3) * 9.0
+        cam_dy += math.cos(t_glob * 2.0 + cut_seed * 0.9) * 7.5
+        cam_deg += math.sin(t_glob * 1.65 + cut_seed) * 0.85
 
     sx = fit_scale * cam_zoom
     sy = sx
     puppet_dy = 0.0
 
     if is_puppet:
-        e_clamped = min(max(energy, 0.0), 1.0)
-        breath = math.sin(t_glob * 3.4 + cut_seed * 0.7)
-        stretch = 0.015 * e_clamped + 0.004 * breath
+        breath = math.sin(t_glob * 3.8 + cut_seed * 0.7)
+        stretch = 0.026 * e_clamped + 0.006 * breath
         sy *= 1.0 + stretch
         sx *= 1.0 - stretch * 0.45
-        puppet_dy = -10.5 * e_clamped + 2.8 * breath
-        cam_deg += 1.25 * math.sin(t_glob * 3.0 + cut_seed * 2.1) * (0.28 + 0.72 * e_clamped)
+        puppet_dy = -17.5 * e_clamped + 4.2 * breath
+        cam_dx += math.sin(t_glob * 2.1 + cut_seed) * 6.5
+        cam_deg += 2.25 * math.sin(t_glob * 3.3 + cut_seed * 2.1) * (0.30 + 0.70 * e_clamped)
 
-    min_safe = fit_scale * 1.015
+    min_safe = fit_scale * 1.02
     sx = max(sx, min_safe)
     sy = max(sy, min_safe)
 
@@ -367,7 +379,7 @@ def _transition_blend(
     u: float,
     style: str,
 ) -> np.ndarray:
-    """Apply fast dynamic transition (whip slide, zoom punch, or snap flash) across cut seams."""
+    """Apply fast dynamic transition (whip slide H/V, zoom punch, or snap flash) across cut seams."""
     u = max(0.0, min(1.0, u))
     eu = _ease_in_out_cubic(u)
 
@@ -375,10 +387,9 @@ def _transition_blend(
         sign = -1.0 if style == "whip_left" else 1.0
         shift_prev = int(round(sign * eu * OUT_W))
         shift_next = int(round(-sign * (1.0 - eu) * OUT_W))
-        blur_px = max(1, int(round(math.sin(u * math.pi) * 24.0)))
+        blur_px = max(1, int(round(math.sin(u * math.pi) * 28.0)))
         canvas = np.empty_like(next_bgr)
 
-        # Slide blurred outgoing frame out and blurred incoming frame in
         m_out = np.float32([[1, 0, shift_prev], [0, 1, 0]])
         m_in = np.float32([[1, 0, shift_next], [0, 1, 0]])
         p_warped = cv2.warpAffine(prev_bgr, m_out, (OUT_W, OUT_H), borderMode=cv2.BORDER_REPLICATE)
@@ -396,23 +407,46 @@ def _transition_blend(
             canvas = cv2.blur(canvas, (blur_px, 1))
         return canvas
 
+    if style in ("whip_up", "whip_down"):
+        sign = -1.0 if style == "whip_up" else 1.0
+        shift_prev = int(round(sign * eu * OUT_H))
+        shift_next = int(round(-sign * (1.0 - eu) * OUT_H))
+        blur_py = max(1, int(round(math.sin(u * math.pi) * 32.0)))
+        canvas = np.empty_like(next_bgr)
+
+        m_out = np.float32([[1, 0, 0], [0, 1, shift_prev]])
+        m_in = np.float32([[1, 0, 0], [0, 1, shift_next]])
+        p_warped = cv2.warpAffine(prev_bgr, m_out, (OUT_W, OUT_H), borderMode=cv2.BORDER_REPLICATE)
+        n_warped = cv2.warpAffine(next_bgr, m_in, (OUT_W, OUT_H), borderMode=cv2.BORDER_REPLICATE)
+
+        split_y = max(0, min(OUT_H, int(round(OUT_H * (1.0 - eu))) if sign < 0 else int(round(OUT_H * eu))))
+        if sign < 0:
+            canvas[:split_y, :] = p_warped[:split_y, :]
+            canvas[split_y:, :] = n_warped[split_y:, :]
+        else:
+            canvas[:split_y, :] = n_warped[:split_y, :]
+            canvas[split_y:, :] = p_warped[split_y:, :]
+
+        if blur_py > 2:
+            canvas = cv2.blur(canvas, (1, blur_py))
+        return canvas
+
     if style == "zoom_punch":
-        # Outgoing surges forward while incoming snaps down with brief bright energy peak
-        s_out = 1.0 + 0.22 * eu
-        s_in = 1.18 - 0.18 * eu
+        s_out = 1.0 + 0.28 * eu
+        s_in = 1.24 - 0.24 * eu
         m_out = cv2.getRotationMatrix2D((OUT_W * 0.5, OUT_H * 0.5), 0.0, s_out)
         m_in = cv2.getRotationMatrix2D((OUT_W * 0.5, OUT_H * 0.5), 0.0, s_in)
         p_zoom = cv2.warpAffine(prev_bgr, m_out, (OUT_W, OUT_H), borderMode=cv2.BORDER_REPLICATE)
         n_zoom = cv2.warpAffine(next_bgr, m_in, (OUT_W, OUT_H), borderMode=cv2.BORDER_REPLICATE)
         mixed = cv2.addWeighted(p_zoom, 1.0 - eu, n_zoom, eu, 0.0)
-        flash = math.sin(u * math.pi) * 26.0
+        flash = math.sin(u * math.pi) * 32.0
         if flash > 1.0:
             mixed = np.clip(mixed.astype(np.float32) + flash, 0, 255).astype(np.uint8)
         return mixed
 
-    # flash_pop: quick 3-5 frame punchy white highlight fade
+    # flash_pop: quick punchy white highlight fade + scale pop
     mixed = cv2.addWeighted(prev_bgr, 1.0 - eu, next_bgr, eu, 0.0)
-    flash = math.sin(u * math.pi) * 32.0
+    flash = math.sin(u * math.pi) * 36.0
     if flash > 1.0:
         mixed = np.clip(mixed.astype(np.float32) + flash, 0, 255).astype(np.uint8)
     return mixed
@@ -575,6 +609,7 @@ def render_animated_reel(
 
     cut_schedule: list[dict[str, Any]] = []
     frame_cursor = 0
+    sub_idx = 0
     for idx, (c, w) in enumerate(zip(cuts, weights)):
         if idx == len(cuts) - 1:
             end_frame = total_frames
@@ -584,19 +619,63 @@ def render_animated_reel(
         end_frame = max(frame_cursor + 1, end_frame)
 
         kind, resolved_path, pose_key = bank.resolve_asset(c["image"])
+        span = end_frame - frame_cursor
+        base_motion = c.get("motion", "zoom_in")
+        base_sfx = c.get("sfx", "")
+
+        # Auto sub-cut long holds (> 2.35s) into punch-in kinetic reframing ($0 extra API cost)
+        if span >= int(round(2.35 * FPS)):
+            mid_frame = frame_cursor + max(int(round(1.15 * FPS)), int(round(span * 0.54)))
+            if end_frame - mid_frame >= int(round(0.9 * FPS)):
+                alt_motion = "punch_tight" if base_motion != "shake_angry" else "pan_left"
+                cut_schedule.append(
+                    {
+                        "idx": sub_idx,
+                        "start_frame": frame_cursor,
+                        "end_frame": mid_frame,
+                        "t_start": frame_cursor / float(FPS),
+                        "kind": kind,
+                        "path": resolved_path,
+                        "pose_key": pose_key,
+                        "motion": base_motion,
+                        "sfx": base_sfx,
+                        "is_subcut": False,
+                    }
+                )
+                sub_idx += 1
+                cut_schedule.append(
+                    {
+                        "idx": sub_idx,
+                        "start_frame": mid_frame,
+                        "end_frame": end_frame,
+                        "t_start": mid_frame / float(FPS),
+                        "kind": kind,
+                        "path": resolved_path,
+                        "pose_key": pose_key,
+                        "motion": alt_motion,
+                        "sfx": "pop" if not base_sfx else "",
+                        "is_subcut": True,
+                    }
+                )
+                sub_idx += 1
+                frame_cursor = end_frame
+                continue
+
         cut_schedule.append(
             {
-                "idx": idx,
+                "idx": sub_idx,
                 "start_frame": frame_cursor,
                 "end_frame": end_frame,
                 "t_start": frame_cursor / float(FPS),
                 "kind": kind,
                 "path": resolved_path,
                 "pose_key": pose_key,
-                "motion": c.get("motion", "zoom_in"),
-                "sfx": c.get("sfx", ""),
+                "motion": base_motion,
+                "sfx": base_sfx,
+                "is_subcut": False,
             }
         )
+        sub_idx += 1
         frame_cursor = end_frame
 
     sfx_wav = out_mp4.parent / "sfx_track.wav"
@@ -720,7 +799,8 @@ def render_animated_reel(
     )
     assert proc.stdin is not None
 
-    trans_len = 5
+    trans_len = 6
+    whip_cycle = ("whip_left", "whip_up", "whip_right", "whip_down")
     try:
         for idx, seg in enumerate(cut_schedule):
             s_f = seg["start_frame"]
@@ -728,13 +808,15 @@ def render_animated_reel(
             cut_len = e_f - s_f
             prev_seg = cut_schedule[idx - 1] if idx > 0 else None
 
-            trans_style = "flash_pop"
+            trans_style = whip_cycle[idx % len(whip_cycle)]
             if prev_seg is not None:
                 sfx_tag = (seg.get("sfx") or "").lower()
-                if sfx_tag == "whoosh" or seg["kind"] != prev_seg["kind"]:
-                    trans_style = "whip_left" if (idx % 2 == 1) else "whip_right"
-                elif sfx_tag == "boom" or seg.get("motion") == "shake_angry":
+                if seg.get("is_subcut") or sfx_tag == "boom" or seg.get("motion") == "shake_angry":
                     trans_style = "zoom_punch"
+                elif sfx_tag == "whoosh" or seg["kind"] != prev_seg["kind"]:
+                    trans_style = whip_cycle[idx % len(whip_cycle)]
+                elif idx % 3 == 0:
+                    trans_style = "flash_pop"
 
             do_trans = min(trans_len, max(0, cut_len - 2)) if (prev_seg is not None and cut_len >= 6) else 0
 

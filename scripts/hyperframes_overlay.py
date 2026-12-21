@@ -175,13 +175,13 @@ def resolve_motion_cards(
 ) -> list[dict[str, Any]]:
     """
     Resolve timing slots [start_s, duration_s] cleanly for every motion card without collisions.
-    Avoids hook zone [0..4.5s] (for top cards) and final poll CTA window [total_dur-5.5 .. total_dur].
+    Also fills long quiet gaps (>6.5s) with lightweight kinetic micro-badges/emoji bursts.
     """
-    raw_cards = episode.get("motion_cards") or _build_default_cards(episode, aligned_words, total_dur)
+    raw_cards = list(episode.get("motion_cards") or _build_default_cards(episode, aligned_words, total_dur))
     cta_start = max(6.0, total_dur - 5.4) if total_dur > 11.0 else total_dur
 
     resolved: list[dict[str, Any]] = []
-    min_top_card_t = 4.6 if total_dur > 12.0 else 1.2
+    min_top_card_t = 4.5 if total_dur > 12.0 else 1.2
     last_card_end = 0.0
     last_burst_end = 0.0
 
@@ -196,24 +196,24 @@ def resolve_motion_cards(
 
         found_t = _find_phrase_time(anchor, aligned_words, speed_factor, audio_delay_s, search_from_s=1.0)
         if found_t is None:
-            ratio = float(raw.get("fallback_ratio") or (0.18 + 0.16 * idx))
-            found_t = max(1.8, min(cta_start - 2.4, total_dur * ratio))
+            ratio = float(raw.get("fallback_ratio") or (0.14 + 0.13 * idx))
+            found_t = max(1.6, min(cta_start - 2.2, total_dur * ratio))
 
-        dur = 1.65 if vtype == "emoji_burst" else 3.1
+        dur = 1.65 if vtype == "emoji_burst" else 3.0
         if vtype == "emoji_burst":
-            start_s = max(1.4, last_burst_end + 0.4, found_t - 0.15)
-            if start_s + dur > cta_start - 0.3:
+            start_s = max(1.4, last_burst_end + 0.35, found_t - 0.15)
+            if start_s + dur > cta_start - 0.25:
                 continue
             last_burst_end = start_s + dur
         else:
-            start_s = max(min_top_card_t, last_card_end + 0.55, found_t - 0.25)
-            if start_s + dur > cta_start - 0.4:
+            start_s = max(min_top_card_t, last_card_end + 0.45, found_t - 0.25)
+            if start_s + dur > cta_start - 0.35:
                 continue
             last_card_end = start_s + dur
 
         resolved.append(
             {
-                "id": f"card_{idx}",
+                "id": f"card_{len(resolved)}",
                 "visual_type": vtype,
                 "emoji": emoji,
                 "badge": badge,
@@ -223,6 +223,38 @@ def resolve_motion_cards(
             }
         )
 
+    # Ensure extra visual bursts appear inside long quiet gaps (>= 6.5s between cards)
+    burst_presets = [
+        ("🤯🔥⚡💥", ""),
+        ("👀🚨💡✨", ""),
+        ("🔥😱💥⚡", ""),
+    ]
+    non_burst_starts = sorted(c["start_s"] for c in resolved)
+    cursor = min_top_card_t + 1.0
+    bi = 0
+    while cursor + 1.8 < cta_start - 0.5 and bi < 3:
+        too_close = any(abs(cursor - s) < 3.6 for s in non_burst_starts)
+        too_close_burst = any(abs(cursor - c["start_s"]) < 4.5 for c in resolved if c["visual_type"] == "emoji_burst")
+        if not too_close and not too_close_burst:
+            em, _ = burst_presets[bi % len(burst_presets)]
+            resolved.append(
+                {
+                    "id": f"card_{len(resolved)}",
+                    "visual_type": "emoji_burst",
+                    "emoji": em,
+                    "badge": "",
+                    "headline": "",
+                    "start_s": round(cursor, 3),
+                    "duration_s": 1.6,
+                }
+            )
+            non_burst_starts.append(cursor)
+            bi += 1
+        cursor += 4.2
+
+    resolved.sort(key=lambda c: c["start_s"])
+    for ni, c in enumerate(resolved):
+        c["id"] = f"card_{ni}"
     return resolved
 
 
@@ -637,10 +669,10 @@ def render_hyperframes_overlay(
     display: flex; justify-content: center; pointer-events: none; overflow: visible;
   }}
   .cap-box {{
-    display: inline-flex; flex-direction: row; align-items: baseline; justify-content: center; gap: 15px;
+    display: inline-flex; flex-direction: row; align-items: baseline; justify-content: center; gap: 22px;
     text-align: center; font-family: "RubikLocal", "HeeboLocal", sans-serif;
-    font-size: 52px; font-weight: 900; line-height: 1.15;
-    padding: 10px 22px; border-radius: 18px;
+    font-size: 54px; font-weight: 900; line-height: 1.15;
+    padding: 10px 24px; border-radius: 18px;
     background: rgba(8, 11, 20, 0.44);
     color: #FFFFFF;
     text-shadow:
@@ -729,22 +761,24 @@ def render_hyperframes_overlay(
     }};
   }}
   const rand = mulberry32(202607);
-  const SPARKS = Array.from({{ length: 28 }}, (_, i) => ({{
+  const SPARKS = Array.from({{ length: 44 }}, (_, i) => ({{
     x0: rand() * W,
     y0: rand() * H,
-    vx: (rand() - 0.5) * 42,
-    vy: -45 - rand() * 85,
-    r: 2.2 + rand() * 5.2,
+    vx: (rand() - 0.5) * 68,
+    vy: -65 - rand() * 120,
+    r: 2.6 + rand() * 6.0,
+    kind: i % 4,
     phase: rand() * Math.PI * 2,
-    color: i % 3 === 0 ? "0, 229, 255" : (i % 3 === 1 ? "255, 214, 10" : "255, 110, 64"),
+    spin: (rand() - 0.5) * 4.5,
+    color: i % 3 === 0 ? "0, 229, 255" : (i % 3 === 1 ? "255, 214, 10" : "255, 92, 64"),
   }}));
 
-  const ANGLES = Array.from({{ length: 34 }}, (_, i) => {{
-    const base = (i / 34) * Math.PI * 2;
+  const ANGLES = Array.from({{ length: 44 }}, (_, i) => {{
+    const base = (i / 44) * Math.PI * 2;
     return {{
       ang: base + (rand() - 0.5) * 0.08,
-      w: 1.5 + rand() * 2.5,
-      rIn: 0.42 + rand() * 0.14,
+      w: 1.8 + rand() * 3.0,
+      rIn: 0.39 + rand() * 0.14,
       warm: i % 2 === 0,
     }};
   }});
@@ -755,51 +789,87 @@ def render_hyperframes_overlay(
   function renderFx(t) {{
     ctx.clearRect(0, 0, W, H);
 
-    // 1. Continuous floating sparks across entire Reel (adds living depth every frame)
-    for (let i = 0; i < SPARKS.length; i++) {{
-      const p = SPARKS[i];
-      const x = ((p.x0 + p.vx * t + Math.sin(t * 2.2 + p.phase) * 18) % W + W) % W;
-      const y = ((p.y0 + p.vy * t) % H + H) % H;
-      const edgeBias = (x < 95 || x > W - 115 || y < 220 || y > H - 240) ? 0.58 : 0.22;
-      const alpha = edgeBias * (0.45 + 0.55 * Math.sin(t * 3.8 + p.phase));
-      if (alpha <= 0.05) continue;
-      ctx.beginPath();
-      ctx.arc(x, y, p.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(${{p.color}}, ${{alpha.toFixed(3)}})`;
-      ctx.fill();
+    // 1. Live animated EQ visualizer bars (top-right safe band, dancing smoothly every frame)
+    const eqBars = 9;
+    const eqX0 = 492, eqY0 = 56, barW = 6, gapX = 4;
+    for (let b = 0; b < eqBars; b++) {{
+      const wave = 0.35 + 0.65 * Math.abs(Math.sin(t * (7.5 + b * 1.1) + b * 0.85));
+      const bh = 6 + wave * 24;
+      ctx.fillStyle = b % 2 === 0 ? "rgba(255, 214, 10, 0.85)" : "rgba(0, 229, 255, 0.85)";
+      ctx.fillRect(eqX0 + b * (barW + gapX), eqY0 - bh * 0.5, barW, bh);
     }}
 
-    // 2. Impact bursts: comic edge speed-lines + radial shockwave ring on dynamic beats
+    // 2. Continuous floating sparks & neon geometric motes across entire Reel
+    for (let i = 0; i < SPARKS.length; i++) {{
+      const p = SPARKS[i];
+      const x = ((p.x0 + p.vx * t + Math.sin(t * 2.8 + p.phase) * 24) % W + W) % W;
+      const y = ((p.y0 + p.vy * t) % H + H) % H;
+      const edgeBias = (x < 105 || x > W - 120 || y < 235 || y > H - 245) ? 0.66 : 0.25;
+      const alpha = edgeBias * (0.45 + 0.55 * Math.sin(t * 4.5 + p.phase));
+      if (alpha <= 0.06) continue;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(p.spin * t);
+      ctx.fillStyle = `rgba(${{p.color}}, ${{alpha.toFixed(3)}})`;
+      ctx.strokeStyle = `rgba(${{p.color}}, ${{alpha.toFixed(3)}})`;
+      if (p.kind === 0) {{
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(-p.r, 0); ctx.lineTo(p.r, 0);
+        ctx.moveTo(0, -p.r); ctx.lineTo(0, p.r);
+        ctx.stroke();
+      }} else if (p.kind === 1) {{
+        const d = p.r * 0.9;
+        ctx.beginPath();
+        ctx.moveTo(0, -d); ctx.lineTo(d, 0); ctx.lineTo(0, d); ctx.lineTo(-d, 0);
+        ctx.closePath();
+        ctx.fill();
+      }} else {{
+        ctx.beginPath();
+        ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }}
+      ctx.restore();
+    }}
+
+    // 3. Impact bursts: comic edge speed-lines + double radial shockwave rings on beats
     const cx = W * 0.5, cy = H * 0.44;
     for (let i = 0; i < IMPACTS.length; i++) {{
       const dt = t - IMPACTS[i];
-      if (dt < 0 || dt > 0.55) continue;
-      const u = dt / 0.55;
-      const env = Math.sin(Math.min(1, u * 3.0) * (Math.PI / 2)) * Math.pow(1 - u, 1.4);
+      if (dt < 0 || dt > 0.60) continue;
+      const u = dt / 0.60;
+      const env = Math.sin(Math.min(1, u * 3.2) * (Math.PI / 2)) * Math.pow(1 - u, 1.35);
 
-      // Speed lines pulsing at screen periphery
       ctx.save();
       for (let j = 0; j < ANGLES.length; j++) {{
         const s = ANGLES[j];
-        const r1 = W * (s.rIn + 0.06 * u);
-        const r2 = H * 0.72;
+        const r1 = W * (s.rIn + 0.07 * u);
+        const r2 = H * 0.75;
         ctx.beginPath();
         ctx.moveTo(cx + Math.cos(s.ang) * r1, cy + Math.sin(s.ang) * r1);
         ctx.lineTo(cx + Math.cos(s.ang) * r2, cy + Math.sin(s.ang) * r2);
         ctx.lineWidth = s.w * env;
         ctx.strokeStyle = s.warm
-          ? `rgba(255, 214, 10, ${{(0.42 * env).toFixed(3)}})`
-          : `rgba(0, 229, 255, ${{(0.34 * env).toFixed(3)}})`;
+          ? `rgba(255, 214, 10, ${{(0.52 * env).toFixed(3)}})`
+          : `rgba(0, 229, 255, ${{(0.42 * env).toFixed(3)}})`;
         ctx.stroke();
       }}
 
-      // Shockwave ring expanding smoothly outward
-      const ringR = 55 + u * 430;
+      const ringR = 50 + u * 460;
       ctx.beginPath();
       ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
-      ctx.lineWidth = Math.max(1, 5 * (1 - u));
-      ctx.strokeStyle = `rgba(255, 225, 53, ${{(0.38 * (1 - u)).toFixed(3)}})`;
+      ctx.lineWidth = Math.max(1.2, 6.5 * (1 - u));
+      ctx.strokeStyle = `rgba(255, 225, 53, ${{(0.46 * (1 - u)).toFixed(3)}})`;
       ctx.stroke();
+
+      if (u > 0.12) {{
+        const u2 = (u - 0.12) / 0.88;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 40 + u2 * 390, 0, Math.PI * 2);
+        ctx.lineWidth = Math.max(1, 4.0 * (1 - u2));
+        ctx.strokeStyle = `rgba(0, 229, 255, ${{(0.34 * (1 - u2)).toFixed(3)}})`;
+        ctx.stroke();
+      }}
       ctx.restore();
     }}
   }}
@@ -871,23 +941,27 @@ def render_hyperframes_overlay(
     }}
   }}
 
-  // Kinetic RTL Hebrew word-by-word captions
-  for (const ch of CHUNKS) {{
+  // Kinetic RTL Hebrew word-by-word captions with punchy bounce & alternating tilt
+  for (let ci = 0; ci < CHUNKS.length; ci++) {{
+    const ch = CHUNKS[ci];
     const boxSel = `#${{ch.id}}_in`;
-    const wrapSel = `#${{ch.id}}`;
-    tl.fromTo(boxSel, {{ scale: 0.78, y: 12, opacity: 0 }}, {{
-      scale: 1, y: 0, opacity: 1, duration: 0.14, ease: "back.out(1.9)", immediateRender: false
+    const slideX = ci % 3 === 1 ? -24 : (ci % 3 === 2 ? 24 : 0);
+    const tiltIn = ci % 2 === 0 ? -2.2 : 2.2;
+    tl.fromTo(boxSel, {{ scale: 0.72, y: 18, x: slideX, rotation: tiltIn, opacity: 0 }}, {{
+      scale: 1, y: 0, x: 0, rotation: 0, opacity: 1, duration: 0.16, ease: "back.out(2.1)", immediateRender: false
     }}, ch.start_s);
 
-    for (const w of ch.words) {{
+    for (let wi = 0; wi < ch.words.length; wi++) {{
+      const w = ch.words[wi];
       const wSel = `#${{w.id}}`;
       const activeCol = w.is_num ? "#6BFF9E" : "#FFE135";
-      tl.to(wSel, {{ color: activeCol, scale: 1.18, duration: 0.08, ease: "back.out(2)" }}, w.start_s);
+      const wTilt = wi % 2 === 0 ? -2.5 : 2.5;
+      tl.to(wSel, {{ color: activeCol, scale: 1.24, y: -7, rotation: wTilt, duration: 0.08, ease: "back.out(2.4)" }}, w.start_s);
       if (w.end_s + 0.04 < ch.end_s - 0.08) {{
-        tl.to(wSel, {{ color: w.is_num ? "#6BFF9E" : "#FFFFFF", scale: 1.0, duration: 0.08 }}, w.end_s);
+        tl.to(wSel, {{ color: w.is_num ? "#6BFF9E" : "#FFFFFF", scale: 1.0, y: 0, rotation: 0, duration: 0.08 }}, w.end_s);
       }}
     }}
-    tl.to(boxSel, {{ opacity: 0, y: -6, duration: 0.10, ease: "power2.in" }}, Math.max(ch.start_s + 0.05, ch.end_s - 0.10));
+    tl.to(boxSel, {{ opacity: 0, y: -8, scale: 0.90, duration: 0.10, ease: "power2.in" }}, Math.max(ch.start_s + 0.05, ch.end_s - 0.10));
     tl.set(boxSel, {{ opacity: 0 }}, ch.end_s);
   }}
 
