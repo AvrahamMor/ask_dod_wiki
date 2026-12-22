@@ -62,6 +62,30 @@ POSE_ROIS = {
         "align": (0.18, 0.43, 0.24, 0.76),
         "base_mouth": "closed",
     },
+    "asker_curious": {
+        "folder": "brand/poses_asker",
+        "persona": "the young 21-year-old cartoon guy (clean-shaven youthful face, messy brown hair, sky-blue hoodie)",
+        "mouth": (0.41, 0.56, 0.35, 0.67),
+        "eyes": (0.25, 0.41, 0.26, 0.74),
+        "align": (0.16, 0.42, 0.24, 0.76),
+        "base_mouth": "closed",
+    },
+    "asker_confused": {
+        "folder": "brand/poses_asker",
+        "persona": "the young 21-year-old cartoon guy (clean-shaven youthful face, messy brown hair, sky-blue hoodie)",
+        "mouth": (0.42, 0.57, 0.37, 0.68),
+        "eyes": (0.26, 0.42, 0.25, 0.74),
+        "align": (0.17, 0.43, 0.24, 0.76),
+        "base_mouth": "closed",
+    },
+    "asker_mindblown": {
+        "folder": "brand/poses_asker",
+        "persona": "the young 21-year-old cartoon guy (clean-shaven youthful face, messy brown hair, sky-blue hoodie)",
+        "mouth": (0.39, 0.57, 0.32, 0.63),
+        "eyes": (0.24, 0.40, 0.25, 0.72),
+        "align": (0.15, 0.41, 0.23, 0.75),
+        "base_mouth": "wide",
+    },
 }
 
 LOOP_SPECS = [
@@ -314,7 +338,12 @@ def build_pose_sprites(config: dict, pose_key: str, force: bool = False) -> Path
     if pose_key not in POSE_ROIS:
         raise ValueError(f"Unknown pose key: {pose_key}")
     roi_cfg = POSE_ROIS[pose_key]
-    base_path = PROJECT_ROOT / "brand" / "poses" / f"{pose_key}.jpg"
+    pose_folder = roi_cfg.get("folder", "brand/poses")
+    persona_desc = roi_cfg.get(
+        "persona",
+        "Dod Wiki (glasses, scruffy stubble, mustard shirt)",
+    )
+    base_path = PROJECT_ROOT / pose_folder / f"{pose_key}.jpg"
     if not base_path.exists():
         raise FileNotFoundError(f"Missing pose base image: {base_path}")
 
@@ -328,26 +357,25 @@ def build_pose_sprites(config: dict, pose_key: str, force: bool = False) -> Path
 
     prompts = {
         "closed": (
-            "PIXEL-LOCKED EDIT: Keep the camera framing, background, lighting, glasses, eyes, eyebrows, nose, "
-            "hair, hands, coffee cup, and mustard shirt 100% IDENTICAL in the exact same position. "
-            "ONLY close Dod Wiki's mouth cleanly so his lips are pressed together in a grumpy, tight closed-lip pause expression "
-            "fitting his scruffy stubble."
+            f"PIXEL-LOCKED EDIT preserving {persona_desc}: Keep the camera framing, background, lighting, eyes, eyebrows, nose, "
+            "hair, hands, props, and clothing 100% IDENTICAL in the exact same position. "
+            "ONLY close his mouth cleanly with lips pressed softly together in a natural closed-lip pause expression."
         ),
         "mid": (
-            "PIXEL-LOCKED EDIT: Keep the camera framing, background, lighting, glasses, eyes, eyebrows, nose, "
-            "hair, hands, coffee cup, and mustard shirt 100% IDENTICAL in the exact same position. "
-            "ONLY shape Dod Wiki's mouth moderately half-open as if speaking a syllable mid-sentence, showing upper teeth edge "
-            "and dark mouth interior naturally."
+            f"PIXEL-LOCKED EDIT preserving {persona_desc}: Keep the camera framing, background, lighting, eyes, eyebrows, nose, "
+            "hair, hands, props, and clothing 100% IDENTICAL in the exact same position. "
+            "ONLY shape his mouth moderately half-open as if speaking a syllable mid-sentence, showing upper teeth edge "
+            "and natural dark mouth interior."
         ),
         "wide": (
-            "PIXEL-LOCKED EDIT: Keep the camera framing, background, lighting, glasses, eyes, eyebrows, nose, "
-            "hair, hands, coffee cup, and mustard shirt 100% IDENTICAL in the exact same position. "
-            "ONLY open Dod Wiki's mouth wide in an expressive animated talking/shouting shape showing upper/lower teeth and tongue."
+            f"PIXEL-LOCKED EDIT preserving {persona_desc}: Keep the camera framing, background, lighting, eyes, eyebrows, nose, "
+            "hair, hands, props, and clothing 100% IDENTICAL in the exact same position. "
+            "ONLY open his mouth wide in an expressive animated talking shape showing upper/lower teeth and tongue."
         ),
         "blink": (
-            "PIXEL-LOCKED EDIT: Keep the camera framing, background, lighting, glasses frames, eyebrows, nose, "
-            "mouth shape, hair, hands, coffee cup, and shirt 100% IDENTICAL in the exact same position. "
-            "ONLY close both of Dod Wiki's upper eyelids completely behind his glasses in a natural mid-blink."
+            f"PIXEL-LOCKED EDIT preserving {persona_desc}: Keep the camera framing, background, lighting, eyebrows, nose, "
+            "mouth shape, hair, hands, props, and clothing 100% IDENTICAL in the exact same position. "
+            "ONLY close both of his upper eyelids smoothly in a natural mid-blink."
         ),
     }
 

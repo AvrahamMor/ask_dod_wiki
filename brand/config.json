@@ -6,6 +6,9 @@
   "youtube_channel_id": "UCzfRMv58HP3HzwksGHlT9Wg",
   "voice_id": "voice_vnwc175kvpxm",
   "voice_id_mild": "voice_x26ewa21f8i4",
+  "asker_name": "אורי",
+  "asker_voice_id": "voice_u6kbbcthffwd",
+  "asker_poses_dir": "brand/poses_asker",
   "voice_model": "gemini-3.8-flash-tts",
   "image_model": "gemini-3.1-flash-lite-image",
   "video_model": "gemini-omni-1.2-flash",
@@ -22,5 +25,6 @@
   "buffer_youtube_channel_id": "6b2422eeb77058c040fed6cf",
   "buffer_tiktok_channel_id": "6b243656b77058c04000d387",
   "buffer_instagram_channel_id": "6b28d52501be4a856c978598",
-  "character_prompt": "Grumpy, cynical, impatient middle-aged Israeli uncle cartoon caricature matching the exact character in the reference image: balding crown with wild graying side hair, thick bushy eyebrows, half-lidded sarcastic eyes, big comedic nose, crooked black glasses, scruffy stubble, rumpled mustard-yellow polo shirt, vibrant stylized 3D cartoon look, teal-blue and warm golden-amber lighting."
+  "character_prompt": "Grumpy, cynical, impatient middle-aged Israeli uncle cartoon caricature matching the exact character in the reference image: balding crown with wild graying side hair, thick bushy eyebrows, half-lidded sarcastic eyes, big comedic nose, crooked black glasses, scruffy stubble, rumpled mustard-yellow polo shirt, vibrant stylized 3D cartoon look, teal-blue and warm golden-amber lighting.",
+  "asker_character_prompt": "Energetic, naive 21-year-old Israeli nephew cartoon caricature: thick messy wavy dark-brown hair, big bright curious brown eyes, clean-shaven smooth youthful face, NO glasses, NO beard, wearing a vibrant sky-blue casual crewneck hoodie, stylized 3D cartoon caricature with expressive Pixar-style proportions, warm cozy amber and teal rim lighting."
 }

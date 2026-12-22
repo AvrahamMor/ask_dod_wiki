@@ -65,9 +65,11 @@ def get_israel_time_fields(iso_ts: str | None) -> tuple[int | None, str | None]:
     return dt_il.hour, HEBREW_WEEKDAYS.get(dt_il.weekday())
 
 
-def classify_style_label(mode: str, cuts_count: int) -> str:
+def classify_style_label(mode: str, cuts_count: int, ep_format: str = "monologue") -> str:
     if mode == "video":
         return "וידאו AI מלא"
+    if ep_format == "dialogue":
+        return "דיאלוג שתי דמויות · קצב מהיר"
     if cuts_count >= 10:
         return "תמונות מונפשות · קצב מהיר"
     return "תמונות מונפשות · קצב מאוזן"
@@ -122,6 +124,7 @@ def build_episode_payload(entry: dict[str, Any], now_iso: str) -> dict[str, Any]
     cuts_count = len(cuts)
     motions = sorted({str(c["motion"]) for c in cuts if isinstance(c, dict) and c.get("motion")})
     mode = str(entry.get("mode") or ep_json.get("mode") or "image_animated")
+    ep_format = str(entry.get("format") or ep_json.get("format") or ("dialogue" if ep_json.get("dialogue_turns") else "monologue"))
 
     media_id = entry.get("instagram_media_id")
     raw_published_at = entry.get("published_at")
@@ -138,7 +141,8 @@ def build_episode_payload(entry: dict[str, Any], now_iso: str) -> dict[str, Any]
         "topic": topic,
         "hook_title": hook_title,
         "mode": mode,
-        "style_label": classify_style_label(mode, cuts_count),
+        "format": ep_format,
+        "style_label": classify_style_label(mode, cuts_count, ep_format),
         "topic_category": str(entry.get("topic_category") or infer_topic_category(topic, hook_title)),
         "duration_seconds": float(entry.get("duration_seconds") or ep_json.get("duration") or 0.0),
         "cuts_count": cuts_count,

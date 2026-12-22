@@ -31,6 +31,7 @@ PROJECT_ROOT = SCRIPT_DIR.parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
+from analytics_optimizer import build_learning_brief  # noqa: E402
 from produce_episode import find_ffmpeg_tools, get_client, get_media_duration, load_config  # noqa: E402
 from publish_buffer import (  # noqa: E402
     build_tiktok_caption,
@@ -44,6 +45,7 @@ from publish_buffer import (  # noqa: E402
     verify_buffer_channels,
 )
 from sync_firestore import sync_all  # noqa: E402
+from trends_fetcher import fetch_safe_daily_trends, save_trends_cache  # noqa: E402
 from upload_cloudinary import upload_video  # noqa: E402
 
 POSE_FILES = (
@@ -52,6 +54,11 @@ POSE_FILES = (
     "pose_angry.jpg",
     "pose_facepalm.jpg",
     "pose_smug.jpg",
+)
+ASKER_POSE_FILES = (
+    "asker_curious.jpg",
+    "asker_confused.jpg",
+    "asker_mindblown.jpg",
 )
 LOOP_FILES = (
     "loop_angry.mp4",
@@ -80,8 +87,24 @@ ImageKey = Literal[
     "scene_4.jpg",
     "scene_5.jpg",
 ]
+AllImageKey = Literal[
+    "pose_host.jpg",
+    "pose_shocked.jpg",
+    "pose_angry.jpg",
+    "pose_facepalm.jpg",
+    "pose_smug.jpg",
+    "asker_curious.jpg",
+    "asker_confused.jpg",
+    "asker_mindblown.jpg",
+    "scene_1.jpg",
+    "scene_2.jpg",
+    "scene_3.jpg",
+    "scene_4.jpg",
+    "scene_5.jpg",
+]
 MotionType = Literal["zoom_in", "zoom_out", "pan_right", "pan_left", "shake_angry"]
 SfxType = Literal["", "whoosh", "pop", "ding", "boom"]
+SpeakerType = Literal["asker", "dod_wiki"]
 
 
 class TopicImageSpec(BaseModel):
@@ -100,10 +123,35 @@ class CutSpec(BaseModel):
 class EpisodeDraft(BaseModel):
     topic: str = Field(description="Curiosity question in Hebrew.")
     hook_title: str = Field(description="3-5 word Hebrew hook.")
+    trend_source: str = Field(default="", description="Optional trend headline that inspired the topic, or 'evergreen'.")
     script: str = Field(description="175-205 word Hebrew script.")
     caption: str = Field(description="Hebrew IG/TikTok caption.")
     topic_images: list[TopicImageSpec]
     cuts: list[CutSpec]
+
+
+class DialogueTurnSpec(BaseModel):
+    speaker: SpeakerType = Field(description="Use 'asker' (Ori, curious nephew) or 'dod_wiki' (grumpy uncle).")
+    text: str = Field(description="Spoken Hebrew dialogue turn with no speaker label, brackets, or emojis.")
+
+
+class DialogueCutSpec(BaseModel):
+    turn_index: int = Field(description="0-based index into dialogue_turns.")
+    image_key: AllImageKey
+    motion: MotionType
+    weight: float = Field(description="Relative weight (0.6-1.5).")
+    sfx: SfxType = Field(default="", description="SFX at cut entry.")
+    anchor_phrase: str = Field(default="", description="2-4 verbatim Hebrew words from that turn (empty for short turns).")
+
+
+class DialogueEpisodeDraft(BaseModel):
+    topic: str = Field(description="Curiosity question in Hebrew.")
+    hook_title: str = Field(description="3-5 word Hebrew hook.")
+    trend_source: str = Field(default="", description="Optional trend headline that inspired the topic, or 'evergreen'.")
+    dialogue_turns: list[DialogueTurnSpec]
+    caption: str = Field(description="Hebrew IG/TikTok caption.")
+    topic_images: list[TopicImageSpec]
+    cuts: list[DialogueCutSpec]
 
 
 def setup_logging() -> logging.Logger:
@@ -149,9 +197,112 @@ def next_episode_info(ledger: dict) -> tuple[int, str]:
 def resolve_image_path(slug: str, key: str) -> str:
     if key in POSE_FILES:
         return f"brand/poses/{key}"
+    if key in ASKER_POSE_FILES:
+        return f"brand/poses_asker/{key}"
     if key in LOOP_FILES:
         return f"brand/loops/{key}"
     return f"episodes/{slug}/{key}"
+
+
+def _clean_dialogue_turns(raw_turns: list[DialogueTurnSpec]) -> list[dict[str, str]]:
+    """Normalize consecutive same-speaker turns and strip stray labels/emojis."""
+    merged: list[dict[str, str]] = []
+    for t in raw_turns:
+        txt = re.sub(r"^(?:אורי|דוד ויקי)\s*[:\-]\s*", "", t.text.strip()).strip()
+        if not txt:
+            continue
+        if merged and merged[-1]["speaker"] == t.speaker:
+            merged[-1]["text"] = f"{merged[-1]['text']} {txt}".strip()
+        else:
+            merged.append({"speaker": t.speaker, "text": txt})
+    return merged
+
+
+def _build_validated_dialogue_cuts(
+    raw_cuts: list[DialogueCutSpec],
+    turns: list[dict[str, str]],
+    slug: str,
+) -> list[dict]:
+    """
+    Guarantee strict turn-order visual integrity:
+    - 'asker' turns ONLY show ASKER_POSE_FILES (Ori lip-sync poses).
+    - 'dod_wiki' turns ONLY show POSE_FILES or SCENE_FILES (never Ori's face).
+    - Every turn has at least 1 cut, and all 5 custom scenes appear cleanly across Dod Wiki turns.
+    """
+    num_turns = len(turns)
+    cuts_by_turn: dict[int, list[dict]] = {i: [] for i in range(num_turns)}
+
+    for idx, c in enumerate(raw_cuts):
+        ti = max(0, min(num_turns - 1, int(c.turn_index)))
+        spk = turns[ti]["speaker"]
+        key = str(c.image_key)
+        if spk == "asker":
+            if key not in ASKER_POSE_FILES:
+                key = ASKER_POSE_FILES[ti % len(ASKER_POSE_FILES)]
+            anchor = ""
+        else:
+            if key not in POSE_FILES and key not in SCENE_FILES:
+                key = "pose_angry.jpg" if idx % 2 == 0 else "pose_host.jpg"
+            anchor = c.anchor_phrase.strip() if c.anchor_phrase else ""
+            if anchor and key in SCENE_FILES and anchor not in turns[ti]["text"]:
+                anchor_tokens = [w for w in anchor.split() if len(w) >= 2]
+                if not any(tok in turns[ti]["text"] for tok in anchor_tokens):
+                    anchor = ""
+        entry = {
+            "turn_index": ti,
+            "image": resolve_image_path(slug, key),
+            "motion": c.motion,
+            "weight": round(max(0.5, min(1.6, float(c.weight))), 2),
+        }
+        if c.sfx:
+            entry["sfx"] = c.sfx
+        if anchor:
+            entry["anchor_phrase"] = anchor
+        cuts_by_turn[ti].append(entry)
+
+    # Ensure every turn has at least one matching cut
+    dod_explanation_turns = [i for i, t in enumerate(turns) if t["speaker"] == "dod_wiki"]
+    for ti in range(num_turns):
+        if not cuts_by_turn[ti]:
+            spk = turns[ti]["speaker"]
+            fallback_img = ASKER_POSE_FILES[ti % len(ASKER_POSE_FILES)] if spk == "asker" else "pose_angry.jpg"
+            cuts_by_turn[ti].append(
+                {
+                    "turn_index": ti,
+                    "image": resolve_image_path(slug, fallback_img),
+                    "motion": "zoom_in" if spk == "asker" else "shake_angry",
+                    "weight": 0.9,
+                    "sfx": "pop",
+                }
+            )
+
+    # Ensure all 5 custom scene_1..scene_5 appear in Dod Wiki turns (not dropped by Gemini)
+    dod_cuts_flat = [c for ti in dod_explanation_turns for c in cuts_by_turn[ti]]
+    used_scenes = {Path(c["image"]).name for c in dod_cuts_flat if Path(c["image"]).name in SCENE_FILES}
+    missing_scenes = [s for s in SCENE_FILES if s not in used_scenes]
+    if missing_scenes and dod_explanation_turns:
+        # Insert missing scenes evenly into longest Dod Wiki turns
+        longest_ti = max(dod_explanation_turns, key=lambda i: len(turns[i]["text"]))
+        for s_name in missing_scenes:
+            cuts_by_turn[longest_ti].append(
+                {
+                    "turn_index": longest_ti,
+                    "image": resolve_image_path(slug, s_name),
+                    "motion": "zoom_in",
+                    "weight": 0.95,
+                    "sfx": "whoosh",
+                }
+            )
+
+    ordered: list[dict] = []
+    for ti in range(num_turns):
+        for c in cuts_by_turn[ti]:
+            # Avoid duplicate consecutive images inside a turn
+            if ordered and ordered[-1]["image"] == c["image"] and turns[ti]["speaker"] == "dod_wiki":
+                alt = "pose_shocked.jpg" if "pose_host" in c["image"] else "pose_host.jpg"
+                c["image"] = resolve_image_path(slug, alt)
+            ordered.append(c)
+    return ordered
 
 
 def generate_episode_json(
@@ -160,8 +311,11 @@ def generate_episode_json(
     ep_num: int,
     slug: str,
     forced_topic: str | None = None,
+    ep_format: str = "dialogue",
+    trends_brief: dict | None = None,
+    learning_brief: dict | None = None,
 ) -> dict:
-    """Ask Gemini script_model to produce a complete, validated episode.json payload."""
+    """Ask Gemini script_model to produce a validated episode.json (dialogue or monologue) informed by trends & analytics."""
     client = get_client(timeout_ms=120_000)
     past = [
         f"- ep {ep.get('episode_number')}: {ep.get('topic')} (hook: {ep.get('hook_title')})"
@@ -170,18 +324,61 @@ def generate_episode_json(
     ]
     past_block = "\n".join(past) if past else "- (none yet)"
     char_prompt = config["character_prompt"]
+    trends_section = ""
+    if not (forced_topic and forced_topic.strip()) and trends_brief and trends_brief.get("prompt_block"):
+        trends_section = f"""
+TODAY'S LIVE ISRAELI HOT TRENDS & VIRAL BUZZ:
+{trends_brief['prompt_block']}
+TREND SELECTION RULE: Check if one of today's safe Science/Tech/Health/Consumer buzz topics can spark an awesome, relatable, family-friendly everyday Israeli curiosity question (NEVER pick politics, war, violence, crime, or severe illness!). If a great comedic science/psychology angle jumps out from today's trends, use it and set `trend_source` to that headline; otherwise choose an irresistible everyday curiosity mystery matching top-performing channel patterns and set `trend_source` to "evergreen".
+"""
+    learning_section = ""
+    if learning_brief and learning_brief.get("prompt_block"):
+        learning_section = f"""
+CHANNEL PERFORMANCE MEMORY (LEARN FROM REAL DATA):
+{learning_brief['prompt_block']}
+"""
+
     topic_rule = (
         f'1. topic: Focus specifically on this requested Hebrew topic/angle: "{forced_topic.strip()}". Keep the title crisp and engaging in Hebrew.'
         if forced_topic and forced_topic.strip()
-        else "1. topic: A hyper-relatable, provocative everyday Israeli curiosity / brain-trick / money-trap / health-myth / daily annoyance question in Hebrew that sparks instant recognition or debate."
+        else "1. topic: A hyper-relatable, provocative everyday Israeli curiosity / brain-trick / consumer-trap / body-quirk / tech-habit question in Hebrew that sparks instant recognition or debate."
     )
 
-    prompt = f"""You are the head viral comedy writer for 'תשאלו את דוד ויקי' (@ask.dod.wiki), a Hebrew Shorts & Instagram Reels channel optimized for high watch-time, shares, and comments.
+    if ep_format == "dialogue" and config.get("asker_voice_id"):
+        asker_name = config.get("asker_name", "אורי")
+        prompt = f"""You are the head viral comedy writer for 'תשאלו את דוד ויקי' (@ask.dod.wiki), a Hebrew Shorts & Instagram Reels channel optimized for high watch-time, shares, and comments.
+FORMAT: 2-CHARACTER FAST COMEDY DIALOGUE (like "סמוך על צביקה") between:
+- `{asker_name}` (`speaker: "asker"`): Curious, naive, overly enthusiastic 21-year-old Israeli nephew in a sky-blue hoodie asking relatable questions and reacting in disbelief.
+- `דוד ויקי` (`speaker: "dod_wiki"`): Grumpy, cynical, sarcastic yet brilliant 50-year-old Israeli uncle who roasts his nephew then drops mind-blowing science/psychology.
+
+Past episodes (DO NOT repeat or closely overlap these topics):
+{past_block}
+{learning_section}{trends_section}
+Create Episode #{ep_num} (slug: {slug}) following these exact rules:
+{topic_rule}
+2. hook_title: 3 to 5 explosive Hebrew curiosity/shock words ending with ?! or ! (must stop scrollers in 1 second).
+3. dialogue_turns: 4 to 6 brisk alternating comedy turns totaling 175 to 205 Hebrew words (~61.5-68 seconds spoken, must exceed 61 seconds!).
+   - Turn 0 (`asker`, 13-22 words): Explosive direct everyday question IMMEDIATELY in the first second (no "היי דוד" greetings — jump straight into the absurd question like "רגע דוד ויקי, איך לעזאזל...").
+   - Turn 1 (`dod_wiki`, ~60-78 words): Grumpy roast + shocking Reason/Truth #1 with concrete relatable Israeli metaphor.
+   - Turn 2 (`asker`, 10-18 words): Quick confused/disbelieving comedic interruption ("רגע אז...?!").
+   - Turn 3 (`dod_wiki`, ~58-75 words): Mind-blowing Reason/Truth #2 + sharp reality punchline.
+   - Turn 4 (`asker`, 6-12 words) + Turn 5 (`dod_wiki`, 20-28 words): Ori reacts shocked/amazed, and Dod Wiki closes seamlessly with a sharp binary comment debate ("כתבו 1 אם... או 2 אם...") + share/follow nudge ("שלחו לחבר... ותלחצו עוקב לפני שמחר דוד ויקי שובר עוד מיתוס").
+   Pure natural spoken Israeli Hebrew ONLY in `text` (NEVER include speaker names/prefixes like "אורי:", NO brackets, NO stage directions, NO emojis, NO English letters, NO Arabic/Cyrillic characters).
+4. caption: 2-4 punchy Hebrew lines with an engaging comment prompt + share line ("שלחו לחבר...") + relevant hashtags including #תשאלואתדודויקי #מדע #פסיכולוגיה #עובדות #רילס #הומורישראלי.
+5. topic_images: Exactly 5 entries for filenames scene_1.jpg through scene_5.jpg. Each prompt MUST be in English, illustrate the EXACT concrete visual gag/metaphor spoken during Dod Wiki's turns (literal funny visual storytelling, avoid text/signs), preserve Dod Wiki's exact character look ({char_prompt}) when Dod Wiki appears, and end with: "Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+6. cuts: 18 to 26 rapid punchy cuts referencing `turn_index` in ascending chronological order (0 to len(dialogue_turns)-1):
+   - When `turn_index` belongs to `"asker"`, `image_key` MUST ONLY be one of `asker_curious.jpg`, `asker_confused.jpg`, `asker_mindblown.jpg`!
+   - When `turn_index` belongs to `"dod_wiki"`, `image_key` MUST ONLY alternate across Dod Wiki poses (`pose_angry.jpg`, `pose_shocked.jpg`, `pose_facepalm.jpg`, `pose_host.jpg`, `pose_smug.jpg`) AND ALL 5 custom scenes (`scene_1.jpg`..`scene_5.jpg` — every scene_1..scene_5 MUST appear on a dod_wiki turn!).
+   - WORD-TO-IMAGE SYNC: Every `scene_1..scene_5` cut MUST set `anchor_phrase` to 2-4 exact consecutive Hebrew words copied VERBATIM from `dialogue_turns[turn_index].text`! Keep opening cuts fast (weight 0.6-0.85) with `sfx` ("whoosh", "pop", "ding", "boom") on hooks, speaker switches, and scene reveals.
+"""
+        schema = DialogueEpisodeDraft.model_json_schema()
+    else:
+        prompt = f"""You are the head viral comedy writer for 'תשאלו את דוד ויקי' (@ask.dod.wiki), a Hebrew Shorts & Instagram Reels channel optimized for high watch-time, shares, and comments.
 Character persona: Grumpy, cynical, sarcastic yet brilliant 50-year-old Israeli uncle who roasts you for falling for everyday myths/traps, then drops mind-blowing real science/psychology in punchy spoken Israeli Hebrew.
 
 Past episodes (DO NOT repeat or closely overlap these topics):
 {past_block}
-
+{learning_section}{trends_section}
 Create Episode #{ep_num} (slug: {slug}) following these exact rules:
 {topic_rule}
 2. hook_title: 3 to 5 explosive Hebrew curiosity/shock words ending with ?! or ! (must make scrollers stop in 1 second — e.g. "המוח שלך משקר לך?!" or "הטעות הכי יקרה בקפה!").
@@ -200,10 +397,11 @@ Create Episode #{ep_num} (slug: {slug}) following these exact rules:
    WORD-TO-IMAGE SYNC RULE (CRITICAL): Every cut for scene_1..scene_5 AND the closing pose_smug/CTA cut MUST set `anchor_phrase` to 2-4 exact consecutive Hebrew words copied VERBATIM from `script` where that exact scene/punchline is spoken (in strict chronological order from start to end of `script`!), so the visual snaps on screen at the EXACT millisecond that phrase is spoken. Intermediate filler reaction cuts leave `anchor_phrase` as "".
    OPENING PACING RULE: Cuts #1, #2, and #3 MUST be rapid-fire cuts (weight 0.55-0.75) starting on pose_shocked.jpg or pose_angry.jpg with motion zoom_in and sfx pop, moving straight into scene_1.jpg with sfx whoosh so the first 5 seconds explode with energy. Keep remaining cuts fast too (weights 0.65 to 1.15). Never put two identical image_keys back-to-back. Vary motion across zoom_in, zoom_out, pan_right, pan_left, shake_angry, and use sfx ("whoosh", "pop", "ding", "boom") on hooks, scene reveals, and punchlines.
 """
+        schema = EpisodeDraft.model_json_schema()
 
     model_name = config.get("autopilot_script_model", "gemini-4-hydrogen")
     last_err: Exception | None = None
-    draft: EpisodeDraft | None = None
+    validated_payload: dict | None = None
     for attempt in range(1, 4):
         interaction = client.interactions.create(
             model=model_name,
@@ -211,73 +409,126 @@ Create Episode #{ep_num} (slug: {slug}) following these exact rules:
             response_format={
                 "type": "text",
                 "mime_type": "application/json",
-                "schema": EpisodeDraft.model_json_schema(),
+                "schema": schema,
             },
         )
         if not interaction.output_text:
             last_err = RuntimeError(f"Gemini returned empty text from {model_name} (attempt {attempt})")
             continue
         try:
-            candidate = EpisodeDraft.model_validate_json(interaction.output_text)
-            for field_name, val in (
-                ("topic", candidate.topic),
-                ("hook_title", candidate.hook_title),
-                ("script", candidate.script),
-                ("caption", candidate.caption),
-            ):
-                if re.search(r"[\u0600-\u06FF\u0400-\u04FF\u4E00-\u9FFF]", val):
-                    raise ValueError(f"Unexpected non-Hebrew script character in {field_name}: {val!r}")
-                if not re.search(r"[\u0590-\u05FF]", val):
-                    raise ValueError(f"Missing Hebrew text in {field_name}: {val!r}")
-            word_count = len(candidate.script.split())
-            if word_count < 145 or word_count > 235:
-                raise ValueError(f"Script word count {word_count} outside safe range [145, 235]")
-            seen_scenes = {item.filename for item in candidate.topic_images}
-            if seen_scenes != set(SCENE_FILES):
-                raise ValueError(f"topic_images missing scenes: {set(SCENE_FILES) - seen_scenes}")
-            if len(candidate.cuts) < 14:
-                raise ValueError(f"Too few cuts ({len(candidate.cuts)}); need at least 14")
-            draft = candidate
+            if ep_format == "dialogue" and config.get("asker_voice_id"):
+                cand = DialogueEpisodeDraft.model_validate_json(interaction.output_text)
+                turns = _clean_dialogue_turns(cand.dialogue_turns)
+                if len(turns) < 4:
+                    raise ValueError(f"Too few dialogue turns ({len(turns)}); need at least 4")
+                if turns[0]["speaker"] != "asker":
+                    raise ValueError("Dialogue must start with speaker='asker'")
+                if turns[-1]["speaker"] != "dod_wiki":
+                    raise ValueError("Dialogue must close with speaker='dod_wiki'")
+                full_script = " ".join(t["text"] for t in turns)
+                for field_name, val in (
+                    ("topic", cand.topic),
+                    ("hook_title", cand.hook_title),
+                    ("script", full_script),
+                    ("caption", cand.caption),
+                ):
+                    if re.search(r"[\u0600-\u06FF\u0400-\u04FF\u4E00-\u9FFF]", val):
+                        raise ValueError(f"Unexpected non-Hebrew script character in {field_name}: {val!r}")
+                    if not re.search(r"[\u0590-\u05FF]", val):
+                        raise ValueError(f"Missing Hebrew text in {field_name}: {val!r}")
+                word_count = len(full_script.split())
+                if word_count < 145 or word_count > 235:
+                    raise ValueError(f"Dialogue word count {word_count} outside safe range [145, 235]")
+                seen_scenes = {item.filename for item in cand.topic_images}
+                if seen_scenes != set(SCENE_FILES):
+                    raise ValueError(f"topic_images missing scenes: {set(SCENE_FILES) - seen_scenes}")
+                if len(cand.cuts) < 12:
+                    raise ValueError(f"Too few cuts ({len(cand.cuts)}); need at least 12")
+                prompts_by_file = {item.filename: item.prompt for item in cand.topic_images}
+                topic_images = [
+                    {"path": f"episodes/{slug}/{fname}", "prompt": prompts_by_file[fname]}
+                    for fname in SCENE_FILES
+                ]
+                cuts = _build_validated_dialogue_cuts(cand.cuts, turns, slug)
+                validated_payload = {
+                    "episode_number": ep_num,
+                    "slug": slug,
+                    "mode": "image_animated",
+                    "format": "dialogue",
+                    "trend_source": cand.trend_source.strip(),
+                    "topic": cand.topic.strip(),
+                    "hook_title": cand.hook_title.strip(),
+                    "speed_factor": 1.06,
+                    "min_duration_s": 61.5,
+                    "audio_delay_s": 0.14,
+                    "tail_s": 0.65,
+                    "dialogue_turns": turns,
+                    "script": full_script,
+                    "caption": cand.caption.strip(),
+                    "topic_images": topic_images,
+                    "cuts": cuts,
+                }
+            else:
+                candidate = EpisodeDraft.model_validate_json(interaction.output_text)
+                for field_name, val in (
+                    ("topic", candidate.topic),
+                    ("hook_title", candidate.hook_title),
+                    ("script", candidate.script),
+                    ("caption", candidate.caption),
+                ):
+                    if re.search(r"[\u0600-\u06FF\u0400-\u04FF\u4E00-\u9FFF]", val):
+                        raise ValueError(f"Unexpected non-Hebrew script character in {field_name}: {val!r}")
+                    if not re.search(r"[\u0590-\u05FF]", val):
+                        raise ValueError(f"Missing Hebrew text in {field_name}: {val!r}")
+                word_count = len(candidate.script.split())
+                if word_count < 145 or word_count > 235:
+                    raise ValueError(f"Script word count {word_count} outside safe range [145, 235]")
+                seen_scenes = {item.filename for item in candidate.topic_images}
+                if seen_scenes != set(SCENE_FILES):
+                    raise ValueError(f"topic_images missing scenes: {set(SCENE_FILES) - seen_scenes}")
+                if len(candidate.cuts) < 14:
+                    raise ValueError(f"Too few cuts ({len(candidate.cuts)}); need at least 14")
+                prompts_by_file = {item.filename: item.prompt for item in candidate.topic_images}
+                topic_images = [
+                    {"path": f"episodes/{slug}/{fname}", "prompt": prompts_by_file[fname]}
+                    for fname in SCENE_FILES
+                ]
+                cuts = []
+                for c in candidate.cuts:
+                    cut_entry = {
+                        "image": resolve_image_path(slug, c.image_key),
+                        "motion": c.motion,
+                        "weight": round(max(0.5, min(1.6, float(c.weight))), 2),
+                    }
+                    if c.sfx:
+                        cut_entry["sfx"] = c.sfx
+                    if c.anchor_phrase and c.anchor_phrase.strip():
+                        cut_entry["anchor_phrase"] = c.anchor_phrase.strip()
+                    cuts.append(cut_entry)
+                validated_payload = {
+                    "episode_number": ep_num,
+                    "slug": slug,
+                    "mode": "image_animated",
+                    "format": "monologue",
+                    "trend_source": candidate.trend_source.strip(),
+                    "topic": candidate.topic.strip(),
+                    "hook_title": candidate.hook_title.strip(),
+                    "speed_factor": 1.06,
+                    "min_duration_s": 61.5,
+                    "audio_delay_s": 0.14,
+                    "tail_s": 0.65,
+                    "script": candidate.script.strip(),
+                    "caption": candidate.caption.strip(),
+                    "topic_images": topic_images,
+                    "cuts": cuts,
+                }
             break
         except Exception as exc:
             last_err = exc
-    if draft is None:
+    if validated_payload is None:
         raise RuntimeError(f"Failed to generate valid Hebrew episode after 3 attempts: {last_err}")
 
-    # Ensure all 5 scene files exist in topic_images cleanly
-    prompts_by_file = {item.filename: item.prompt for item in draft.topic_images}
-    topic_images = [
-        {"path": f"episodes/{slug}/{fname}", "prompt": prompts_by_file[fname]}
-        for fname in SCENE_FILES
-    ]
-    cuts = []
-    for c in draft.cuts:
-        cut_entry = {
-            "image": resolve_image_path(slug, c.image_key),
-            "motion": c.motion,
-            "weight": round(max(0.5, min(1.6, float(c.weight))), 2),
-        }
-        if c.sfx:
-            cut_entry["sfx"] = c.sfx
-        if c.anchor_phrase and c.anchor_phrase.strip():
-            cut_entry["anchor_phrase"] = c.anchor_phrase.strip()
-        cuts.append(cut_entry)
-
-    return {
-        "episode_number": ep_num,
-        "slug": slug,
-        "mode": "image_animated",
-        "topic": draft.topic.strip(),
-        "hook_title": draft.hook_title.strip(),
-        "speed_factor": 1.06,
-        "min_duration_s": 61.5,
-        "audio_delay_s": 0.14,
-        "tail_s": 0.65,
-        "script": draft.script.strip(),
-        "caption": draft.caption.strip(),
-        "topic_images": topic_images,
-        "cuts": cuts,
-    }
+    return validated_payload
 
 
 def trigger_zapier_webhook(webhook_url: str, payload: dict) -> dict:
@@ -338,6 +589,13 @@ def main() -> int:
     parser.add_argument("--skip-media", action="store_true", help="With --dry-run, skip TTS/image/FFmpeg/Cloudinary.")
     parser.add_argument("--force", action="store_true", help="Run even if an episode was already published today.")
     parser.add_argument("--topic", default=None, help="Optional explicit Hebrew topic/angle for this episode.")
+    parser.add_argument(
+        "--format",
+        choices=["auto", "dialogue", "monologue"],
+        default="auto",
+        help="Episode speech format ('auto' picks 2-character dialogue when asker_voice_id is configured).",
+    )
+    parser.add_argument("--no-trends", action="store_true", help="Skip morning Israeli trend RSS fetch.")
     args = parser.parse_args()
 
     if args.skip_media and not args.dry_run:
@@ -376,10 +634,54 @@ def main() -> int:
         ep_dir.mkdir(parents=True, exist_ok=True)
         ep_json_path = ep_dir / "episode.json"
 
-        logger.info("Starting %s (episode #%d, dry_run=%s)", slug, ep_num, args.dry_run)
-        episode = generate_episode_json(config, ledger, ep_num, slug, forced_topic=args.topic)
+        ep_format = args.format
+        if ep_format == "auto":
+            ep_format = "dialogue" if config.get("asker_voice_id") else "monologue"
+
+        trends_brief = None
+        if not args.no_trends and not args.topic:
+            try:
+                trends_brief = fetch_safe_daily_trends()
+                save_trends_cache(PROJECT_ROOT / "episodes" / "latest_trends.json", trends_brief)
+                logger.info(
+                    "Fetched daily IL trends (%d items from %s)",
+                    len(trends_brief.get("items") or []),
+                    ", ".join(trends_brief.get("sources_ok") or []),
+                )
+            except Exception as tr_exc:
+                logger.warning("Trend fetcher failed (non-fatal): %s", tr_exc)
+
+        learning_brief = None
+        try:
+            learning_brief = build_learning_brief(config, ledger, refresh_live=True, persist=True)
+            logger.info(
+                "Analytics optimizer brief ready (%d episodes analyzed; YT refreshed=%s)",
+                learning_brief.get("episodes_analyzed", 0),
+                learning_brief.get("youtube_feed_refreshed", []),
+            )
+        except Exception as lr_exc:
+            logger.warning("Analytics optimizer failed (non-fatal): %s", lr_exc)
+
+        logger.info("Starting %s (episode #%d, format=%s, dry_run=%s)", slug, ep_num, ep_format, args.dry_run)
+        episode = generate_episode_json(
+            config,
+            ledger,
+            ep_num,
+            slug,
+            forced_topic=args.topic,
+            ep_format=ep_format,
+            trends_brief=trends_brief,
+            learning_brief=learning_brief,
+        )
         ep_json_path.write_text(json.dumps(episode, ensure_ascii=False, indent=2), encoding="utf-8")
-        logger.info("Generated %s: topic=%r | hook=%r", ep_json_path.name, episode["topic"], episode["hook_title"])
+        logger.info(
+            "Generated %s (%s, trend=%r): topic=%r | hook=%r",
+            ep_json_path.name,
+            episode.get("format"),
+            episode.get("trend_source"),
+            episode["topic"],
+            episode["hook_title"],
+        )
 
         if args.dry_run and args.skip_media:
             if config.get("buffer_organization_id"):
@@ -567,6 +869,8 @@ def main() -> int:
             "episode_number": ep_num,
             "slug": slug,
             "mode": episode["mode"],
+            "format": episode.get("format", "monologue"),
+            "trend_source": episode.get("trend_source", ""),
             "topic": episode["topic"],
             "hook_title": episode["hook_title"],
             "duration_seconds": duration_s,

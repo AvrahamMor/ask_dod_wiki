@@ -185,7 +185,7 @@ class AssetBank:
                 rel_norm = f"brand/poses/{pose_name}.jpg"
                 candidate = fallback_img
 
-        if "brand/poses/" in rel_norm:
+        if "brand/poses/" in rel_norm or "brand/poses_asker/" in rel_norm:
             pose_key = candidate.stem
             anim_dir = self.project_root / "brand" / "poses_anim" / pose_key
             if (anim_dir / "closed.jpg").exists() and (anim_dir / "wide.jpg").exists():
@@ -611,40 +611,39 @@ def find_phrase_time(
     return best_t
 
 
-def compute_cut_boundaries(
-    cuts: list[dict[str, Any]],
-    total_dur: float,
+def _compute_span_boundaries(
+    span_cuts: list[dict[str, Any]],
+    t_start: float,
+    t_end: float,
     aligned_words: list[dict[str, Any]] | None = None,
     speed_factor: float = 1.0,
     audio_delay_s: float = 0.14,
 ) -> list[tuple[float, float]]:
-    """
-    Compute (start_s, end_s) for each cut.
-    Anchored cuts (cut['anchor_phrase']) snap directly to their exact spoken phrase timestamp in
-    aligned_words; unanchored cuts inside each span are distributed proportionally by weight.
-    """
-    n = len(cuts)
+    """Compute (start_s, end_s) inside a fixed [t_start, t_end] span using anchors + weights."""
+    n = len(span_cuts)
     if n == 0:
         return []
+    if n == 1:
+        return [(t_start, max(t_start + 0.2, t_end))]
 
     weights = [
         max(0.2, float(c.get("weight") or ((float(c["end_s"]) - float(c["start_s"])) if "end_s" in c else 1.0)))
-        for c in cuts
+        for c in span_cuts
     ]
 
-    anchored_t: dict[int, float] = {0: 0.0}
+    anchored_t: dict[int, float] = {0: t_start}
     if aligned_words:
-        min_gap_per_cut = 0.62
+        min_gap_per_cut = min(0.62, max(0.22, (t_end - t_start) / float(max(2, n * 2))))
         last_anchor_idx = 0
-        last_anchor_t = 0.0
+        last_anchor_t = t_start
         for idx in range(1, n):
-            phrase = str(cuts[idx].get("anchor_phrase") or "").strip()
+            phrase = str(span_cuts[idx].get("anchor_phrase") or "").strip()
             if not phrase:
                 continue
             gap_slots = idx - last_anchor_idx
             min_allowed_t = last_anchor_t + gap_slots * min_gap_per_cut
             rem_slots = n - idx
-            max_allowed_t = total_dur - rem_slots * min_gap_per_cut
+            max_allowed_t = t_end - rem_slots * min_gap_per_cut
             if min_allowed_t >= max_allowed_t:
                 continue
             t_found = find_phrase_time(
@@ -652,21 +651,21 @@ def compute_cut_boundaries(
                 aligned_words,
                 speed_factor,
                 audio_delay_s,
-                search_from_s=max(0.4, last_anchor_t + 0.4),
+                search_from_s=max(t_start + 0.25, last_anchor_t + 0.25),
             )
-            if t_found is not None:
+            if t_found is not None and t_found <= t_end + 0.4:
                 clamped_t = max(min_allowed_t, min(max_allowed_t, t_found))
                 anchored_t[idx] = clamped_t
                 last_anchor_idx = idx
                 last_anchor_t = clamped_t
 
     anchors_sorted = sorted(anchored_t.items())
-    starts = [0.0] * n
+    starts = [t_start] * n
     for seg_i, (left_idx, left_t) in enumerate(anchors_sorted):
         if seg_i + 1 < len(anchors_sorted):
             right_idx, right_t = anchors_sorted[seg_i + 1]
         else:
-            right_idx, right_t = n, total_dur
+            right_idx, right_t = n, t_end
 
         span_t = max(0.2, right_t - left_t)
         span_weights = weights[left_idx:right_idx]
@@ -679,9 +678,76 @@ def compute_cut_boundaries(
     bounds: list[tuple[float, float]] = []
     for i in range(n):
         t0 = starts[i]
-        t1 = starts[i + 1] if i + 1 < n else total_dur
+        t1 = starts[i + 1] if i + 1 < n else t_end
         bounds.append((t0, max(t0 + 0.2, t1)))
     return bounds
+
+
+def compute_cut_boundaries(
+    cuts: list[dict[str, Any]],
+    total_dur: float,
+    aligned_words: list[dict[str, Any]] | None = None,
+    speed_factor: float = 1.0,
+    audio_delay_s: float = 0.14,
+    turn_spans: list[dict[str, Any]] | None = None,
+) -> list[tuple[float, float]]:
+    """
+    Compute (start_s, end_s) for each cut.
+    In dialogue mode (when turn_spans is provided and cuts tag turn_index), each speaker turn
+    is locked to its sample-exact audio boundary so Ori & Dod Wiki lip-sync never bleed across turns.
+    """
+    n = len(cuts)
+    if n == 0:
+        return []
+
+    if turn_spans and all("turn_index" in c for c in cuts):
+        turn_windows: dict[int, tuple[float, float]] = {}
+        num_turns = len(turn_spans)
+        for idx_t, ts in enumerate(turn_spans):
+            ti = int(ts.get("turn_index", idx_t))
+            raw0 = float(ts["raw_start_s"])
+            raw1 = float(ts["raw_end_s"])
+            out0 = 0.0 if idx_t == 0 else max(0.0, (raw0 / max(0.25, speed_factor)) + audio_delay_s - 0.04)
+            out1 = total_dur if idx_t == num_turns - 1 else max(
+                out0 + 0.25,
+                (raw1 / max(0.25, speed_factor)) + audio_delay_s + 0.03,
+            )
+            turn_windows[ti] = (out0, out1)
+
+        out_bounds: list[tuple[float, float]] = [(0.0, total_dur)] * n
+        cursor = 0
+        while cursor < n:
+            ti = int(cuts[cursor]["turn_index"])
+            end_grp = cursor + 1
+            while end_grp < n and int(cuts[end_grp]["turn_index"]) == ti:
+                end_grp += 1
+            w0, w1 = turn_windows.get(ti, (0.0, total_dur))
+            turn_words = (
+                [w for w in aligned_words if w.get("turn_index") == ti]
+                if aligned_words
+                else None
+            )
+            sub_bounds = _compute_span_boundaries(
+                cuts[cursor:end_grp],
+                w0,
+                w1,
+                aligned_words=turn_words or aligned_words,
+                speed_factor=speed_factor,
+                audio_delay_s=audio_delay_s,
+            )
+            for offset, b in enumerate(sub_bounds):
+                out_bounds[cursor + offset] = b
+            cursor = end_grp
+        return out_bounds
+
+    return _compute_span_boundaries(
+        cuts,
+        0.0,
+        total_dur,
+        aligned_words=aligned_words,
+        speed_factor=speed_factor,
+        audio_delay_s=audio_delay_s,
+    )
 
 
 def render_animated_reel(
@@ -699,6 +765,7 @@ def render_animated_reel(
     overlay_webm: Path | None = None,
     extra_sfx_cues: list[tuple[float, str]] | None = None,
     aligned_words: list[dict[str, Any]] | None = None,
+    turn_spans: list[dict[str, Any]] | None = None,
 ) -> float:
     """
     Render full 9:16 30fps cartoon-animated Reel MP4 via rawvideo pipe:
@@ -723,6 +790,7 @@ def render_animated_reel(
         aligned_words=aligned_words,
         speed_factor=speed_factor,
         audio_delay_s=audio_delay_s,
+        turn_spans=turn_spans,
     )
 
     cut_schedule: list[dict[str, Any]] = []

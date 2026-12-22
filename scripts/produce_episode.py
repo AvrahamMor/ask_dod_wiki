@@ -9,6 +9,7 @@ import argparse
 import base64
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import difflib
+import io
 import json
 import os
 import re
@@ -17,17 +18,24 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+import wave
 
 from google import genai
 from google.genai import types
+import numpy as np
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from anim_renderer import render_animated_reel
-from hyperframes_overlay import render_hyperframes_overlay
+from anim_renderer import (  # noqa: E402
+    _load_wav_mono,
+    _resample_audio,
+    _save_wav_mono,
+    render_animated_reel,
+)
+from hyperframes_overlay import render_hyperframes_overlay  # noqa: E402
 
 
 def ensure_api_key() -> str:
@@ -109,6 +117,85 @@ def upload_and_wait(client: genai.Client, file_path: Path) -> object:
     return uploaded
 
 
+def prepare_tts_hebrew(text: str) -> str:
+    """Normalize Hebrew spacing cleanly before TTS synthesis without altered niqqud."""
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _synthesize_turn_wav_bytes(
+    config: dict,
+    voice_id: str,
+    text: str,
+    style: str,
+) -> bytes:
+    """Synthesize a single TTS turn cleanly and return raw WAV bytes."""
+    client = get_client(timeout_ms=180_000)
+    tts_input = prepare_tts_hebrew(text)
+    interaction = client.interactions.create(
+        model=config["voice_model"],
+        input=[
+            {
+                "type": "user_input",
+                "content": [
+                    {
+                        "type": "text",
+                        "text": tts_input,
+                        "annotations": [{"type": "speech_metadata", "style": style}],
+                    }
+                ],
+            }
+        ],
+        response_format={"type": "audio"},
+        generation_config={"speech_config": [{"voice": voice_id}]},
+    )
+    if not interaction.output_audio or not interaction.output_audio.data:
+        raise RuntimeError(f"TTS interaction returned no audio for voice {voice_id}.")
+    return base64.b64decode(interaction.output_audio.data)
+
+
+def _decode_wav_bytes_mono(wav_bytes: bytes) -> tuple[np.ndarray, int]:
+    with wave.open(io.BytesIO(wav_bytes), "rb") as wf:
+        sr = wf.getframerate()
+        ch = wf.getnchannels()
+        sw = wf.getsampwidth()
+        raw = wf.readframes(wf.getnframes())
+    if sw == 2:
+        arr = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
+    elif sw == 4:
+        arr = np.frombuffer(raw, dtype=np.int32).astype(np.float32) / 2147483648.0
+    elif sw == 1:
+        arr = (np.frombuffer(raw, dtype=np.uint8).astype(np.float32) - 128.0) / 128.0
+    else:
+        raise ValueError(f"Unsupported WAV sample width {sw}")
+    if ch > 1:
+        arr = arr.reshape(-1, ch).mean(axis=1)
+    return arr, sr
+
+
+def _trim_turn_edges(samples: np.ndarray, sr: int, thresh: float = 0.011, pad_ms: int = 30) -> np.ndarray:
+    """Trim dead leading/trailing air from a synthesized speech turn with smooth fade ramps."""
+    if len(samples) == 0:
+        return samples
+    win = max(1, int(0.010 * sr))
+    n_blocks = max(1, len(samples) // win)
+    active = []
+    for b in range(n_blocks):
+        seg = samples[b * win : (b + 1) * win]
+        if len(seg) > 0 and float(np.sqrt(np.mean(seg * seg))) >= thresh:
+            active.append(b)
+    if not active:
+        return samples
+    pad_samples = int((pad_ms / 1000.0) * sr)
+    s0 = max(0, active[0] * win - pad_samples)
+    s1 = min(len(samples), (active[-1] + 1) * win + pad_samples)
+    trimmed = samples[s0:s1].copy()
+    fade = min(int(0.008 * sr), len(trimmed) // 4)
+    if fade > 1:
+        trimmed[:fade] *= np.linspace(0.0, 1.0, fade, dtype=np.float32)
+        trimmed[-fade:] *= np.linspace(1.0, 0.0, fade, dtype=np.float32)
+    return trimmed
+
+
 def generate_narration(client: genai.Client, config: dict, script_text: str, out_wav: Path, style: str | None = None) -> None:
     """Synthesize Dod Wiki Hebrew voiceover using his persistent Voice Design ID."""
     tts_style = style or (
@@ -123,7 +210,7 @@ def generate_narration(client: genai.Client, config: dict, script_text: str, out
                 "content": [
                     {
                         "type": "text",
-                        "text": script_text,
+                        "text": prepare_tts_hebrew(script_text),
                         "annotations": [{"type": "speech_metadata", "style": tts_style}],
                     }
                 ],
@@ -135,6 +222,82 @@ def generate_narration(client: genai.Client, config: dict, script_text: str, out
     if not interaction.output_audio or not interaction.output_audio.data:
         raise RuntimeError("TTS interaction returned no audio.")
     out_wav.write_bytes(base64.b64decode(interaction.output_audio.data))
+
+
+def generate_dialogue_narration(
+    config: dict,
+    dialogue_turns: list[dict],
+    out_wav: Path,
+    timing_json: Path,
+) -> list[dict]:
+    """
+    Synthesize all dialogue turns in parallel using Ori + Dod Wiki custom voices,
+    trim dead air cleanly, stitch with snappy 70ms cuts, and save sample-exact turn spans.
+    """
+    asker_voice = config.get("asker_voice_id") or config["voice_id_mild"]
+    dod_voice = config["voice_id"]
+
+    turn_jobs: list[tuple[int, str, str, str]] = []
+    for idx, turn in enumerate(dialogue_turns):
+        spk = str(turn.get("speaker") or "dod_wiki")
+        txt = str(turn.get("text") or "").strip()
+        if spk == "asker":
+            voice = asker_voice
+            style = turn.get("style") or "curious, energetic, naive young Israeli guy talking briskly"
+        else:
+            voice = dod_voice
+            style = turn.get("style") or (
+                "cranky, irritated, raised impatient voice, comedic anger and exasperation, "
+                "snappy sarcastic Israeli uncle ranting humorously"
+            )
+        turn_jobs.append((idx, voice, txt, style))
+
+    wav_map: dict[int, tuple[np.ndarray, int]] = {}
+    with ThreadPoolExecutor(max_workers=min(4, max(1, len(turn_jobs)))) as pool:
+        futs = {
+            pool.submit(_synthesize_turn_wav_bytes, config, v, t, st): idx
+            for idx, v, t, st in turn_jobs
+        }
+        for fut in as_completed(futs):
+            idx = futs[fut]
+            arr, sr = _decode_wav_bytes_mono(fut.result())
+            wav_map[idx] = (_trim_turn_edges(arr, sr), sr)
+
+    target_sr = max(sr for _, sr in wav_map.values())
+    stitched: list[np.ndarray] = []
+    turn_spans: list[dict] = []
+    cursor_samples = 0
+
+    for idx, turn in enumerate(dialogue_turns):
+        arr, sr = wav_map[idx]
+        if sr != target_sr:
+            arr = _resample_audio(arr, sr, target_sr)
+        if idx > 0:
+            prev_spk = str(dialogue_turns[idx - 1].get("speaker") or "dod_wiki")
+            gap_s = 0.070 if prev_spk != str(turn.get("speaker")) else 0.045
+            gap = np.zeros(int(round(gap_s * target_sr)), dtype=np.float32)
+            stitched.append(gap)
+            cursor_samples += len(gap)
+
+        start_samp = cursor_samples
+        stitched.append(arr)
+        cursor_samples += len(arr)
+        end_samp = cursor_samples
+
+        turn_spans.append(
+            {
+                "turn_index": idx,
+                "speaker": str(turn.get("speaker") or "dod_wiki"),
+                "text": str(turn.get("text") or "").strip(),
+                "raw_start_s": round(start_samp / float(target_sr), 4),
+                "raw_end_s": round(end_samp / float(target_sr), 4),
+            }
+        )
+
+    combined = np.concatenate(stitched) if stitched else np.zeros(1, dtype=np.float32)
+    _save_wav_mono(out_wav, combined, sr=target_sr)
+    timing_json.write_text(json.dumps(turn_spans, ensure_ascii=False, indent=2), encoding="utf-8")
+    return turn_spans
 
 
 def transcribe_words(client: genai.Client, config: dict, wav_path: Path, dump_path: Path) -> list[dict]:
@@ -202,6 +365,60 @@ def align_script_to_timings(script_text: str, asr_words: list[dict]) -> list[dic
     return aligned
 
 
+def align_dialogue_to_timings(
+    turn_spans: list[dict],
+    asr_words: list[dict],
+) -> list[dict]:
+    """
+    Assign each transcribed word strictly to its dialogue turn window using sample-exact
+    turn_spans, align spelling per turn, and guarantee no short interjection is dropped.
+    """
+    buckets: dict[int, list[dict]] = {int(ts["turn_index"]): [] for ts in turn_spans}
+    for w in asr_words:
+        mid = 0.5 * (float(w["start"]) + float(w["end"]))
+        best_ti = int(turn_spans[0]["turn_index"]) if turn_spans else 0
+        best_dist = float("inf")
+        for ts in turn_spans:
+            t0, t1 = float(ts["raw_start_s"]), float(ts["raw_end_s"])
+            if t0 - 0.04 <= mid <= t1 + 0.04:
+                best_ti = int(ts["turn_index"])
+                best_dist = 0.0
+                break
+            dist = min(abs(mid - t0), abs(mid - t1))
+            if dist < best_dist:
+                best_dist = dist
+                best_ti = int(ts["turn_index"])
+        buckets[best_ti].append(w)
+
+    merged: list[dict] = []
+    for ts in turn_spans:
+        ti = int(ts["turn_index"])
+        spk = str(ts["speaker"])
+        txt = str(ts["text"])
+        sub_asr = buckets.get(ti, [])
+        if sub_asr:
+            sub_aligned = align_script_to_timings(txt, sub_asr)
+            for item in sub_aligned:
+                merged.append({**item, "speaker": spk, "turn_index": ti})
+        else:
+            tokens = [t for t in txt.split() if re.search(r"[\w\u0590-\u05FF]", t)]
+            if tokens:
+                t0 = float(ts["raw_start_s"]) + 0.03
+                t1 = max(t0 + 0.2, float(ts["raw_end_s"]) - 0.03)
+                step = (t1 - t0) / float(len(tokens))
+                for k, tok in enumerate(tokens):
+                    merged.append(
+                        {
+                            "text": tok,
+                            "start": round(t0 + k * step, 3),
+                            "end": round(t0 + (k + 0.9) * step, 3),
+                            "speaker": spk,
+                            "turn_index": ti,
+                        }
+                    )
+    return merged
+
+
 def format_ass_time(seconds: float) -> str:
     """Format seconds into ASS H:MM:SS.cc timestamp."""
     seconds = max(0.0, seconds)
@@ -226,6 +443,7 @@ def build_ass_subtitles(
             "text": w["text"],
             "start": w["start"] / speed_factor,
             "end": w["end"] / speed_factor,
+            "speaker": w.get("speaker", "dod_wiki"),
         }
         for w in aligned_words
     ]
@@ -236,7 +454,8 @@ def build_ass_subtitles(
         if cur:
             gap = w["start"] - cur[-1]["end"]
             ends_sentence = cur[-1]["text"][-1] in ".?!,"
-            if len(cur) >= 2 or ends_sentence or gap > 0.28:
+            spk_chg = w.get("speaker") != cur[-1].get("speaker")
+            if len(cur) >= 2 or ends_sentence or spk_chg or gap > 0.28:
                 chunks.append(cur)
                 cur = []
         cur.append(w)
@@ -252,6 +471,7 @@ WrapStyle: 2
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Caption,Arial,62,&H0000EAFF,&H00FFFFFF,&H00000000,&H99000000,-1,0,0,0,100,100,0,0,1,7,3,2,50,95,335,177
+Style: AskerCaption,Arial,62,&H00FFF2B2,&H00FFFFFF,&H00000000,&H99000000,-1,0,0,0,100,100,0,0,1,7,3,2,50,95,335,177
 Style: Hook,Arial,46,&H0000EAFF,&H00FFFFFF,&H00000000,&HD8101622,-1,0,0,0,100,100,0,0,3,16,0,8,38,38,110,177
 Style: Handle,Arial,26,&H42FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,3,0,7,36,36,44,177
 Style: CtaFollow,Arial,34,&H00FFFFFF,&H00FFFFFF,&H00000000,&HD8152490,-1,0,0,0,100,100,0,0,3,12,0,2,40,40,125,177
@@ -284,9 +504,10 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             end_s = min(end_s, next_start - 0.02)
         end_s = max(start_s + 0.16, min(end_s, total_duration - 0.05))
         line = " ".join(w["text"] for w in ch)
+        style_name = "AskerCaption" if ch[0].get("speaker") == "asker" else "Caption"
         pop_tag = r"{\fscx86\fscy86\t(0,65,\fscx107\fscy107)\t(65,130,\fscx100\fscy100)}"
         events.append(
-            f"Dialogue: 2,{format_ass_time(start_s)},{format_ass_time(end_s)},Caption,,0,0,0,,{pop_tag}\u200f{line}\u200f"
+            f"Dialogue: 2,{format_ass_time(start_s)},{format_ass_time(end_s)},{style_name},,0,0,0,,{pop_tag}\u200f{line}\u200f"
         )
 
     out_ass.write_text(header + "\n".join(events) + "\n", encoding="utf-8-sig")
@@ -473,10 +694,20 @@ def main():
 
     narration_wav = ep_dir / "narration.wav"
     dump_json = ep_dir / "transcribe_dump.json"
+    timing_json = ep_dir / "dialogue_timing.json"
+    dialogue_turns = ep.get("dialogue_turns") or []
+    turn_spans: list[dict] | None = None
 
-    if not args.reuse_audio or not narration_wav.exists():
-        print("Generating Hebrew narration...")
-        generate_narration(client, config, ep["script"], narration_wav, ep.get("tts_style"))
+    if dialogue_turns:
+        if not args.reuse_audio or not narration_wav.exists() or not timing_json.exists():
+            print(f"Generating 2-character Hebrew dialogue ({len(dialogue_turns)} turns)...")
+            turn_spans = generate_dialogue_narration(config, dialogue_turns, narration_wav, timing_json)
+        else:
+            turn_spans = json.loads(timing_json.read_text(encoding="utf-8"))
+    else:
+        if not args.reuse_audio or not narration_wav.exists():
+            print("Generating Hebrew narration...")
+            generate_narration(client, config, ep["script"], narration_wav, ep.get("tts_style"))
 
     if not args.reuse_audio or not dump_json.exists():
         print("Transcribing narration for word timestamps...")
@@ -484,7 +715,10 @@ def main():
     else:
         asr_words = extract_word_timings(json.loads(dump_json.read_text(encoding="utf-8")))
 
-    aligned_words = align_script_to_timings(ep["script"], asr_words)
+    if turn_spans:
+        aligned_words = align_dialogue_to_timings(turn_spans, asr_words)
+    else:
+        aligned_words = align_script_to_timings(ep["script"], asr_words)
     raw_narr_dur = get_media_duration(ffprobe_bin, narration_wav)
     speed_factor = float(ep.get("speed_factor", 1.0))
     audio_delay_s = float(ep.get("audio_delay_s", 0.35))
@@ -538,6 +772,7 @@ def main():
                 speed_factor,
                 hf_out,
                 work_dir=ep_dir / "hf_overlay",
+                turn_spans=turn_spans,
             )
             print(f"[HyperFrames] Overlay ready: {overlay_webm.name} ({len(extra_sfx_cues)} card SFX cues)")
         except Exception as hf_exc:
@@ -562,6 +797,7 @@ def main():
         overlay_webm=overlay_webm,
         extra_sfx_cues=extra_sfx_cues,
         aligned_words=aligned_words,
+        turn_spans=turn_spans,
     )
     previews = extract_previews(ffmpeg_bin, final_mp4, ep_dir, actual_dur)
     print(f"SUCCESS! Final Reel rendered: {final_mp4} ({actual_dur:.2f}s)")

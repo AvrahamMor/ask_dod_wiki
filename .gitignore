@@ -20,6 +20,8 @@ episodes/**/transcribe_dump.json
 episodes/autopilot.log
 episodes/.autopilot.lock
 episodes/latest_status.md
+episodes/latest_trends.json
+episodes/analytics_brief.json
 episodes/ep001/transcript.txt
 episodes/ep_anim_test/
 

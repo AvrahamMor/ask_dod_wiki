@@ -82,6 +82,7 @@ def build_caption_chunks(
             "text": str(w["text"]),
             "start": max(0.05, (float(w["start"]) / max(0.25, speed_factor)) + audio_delay_s),
             "end": max(0.12, (float(w["end"]) / max(0.25, speed_factor)) + audio_delay_s),
+            "speaker": str(w.get("speaker") or "dod_wiki"),
         }
         for w in aligned_words
         if str(w.get("text", "")).strip()
@@ -93,8 +94,9 @@ def build_caption_chunks(
         if cur:
             gap = w["start"] - cur[-1]["end"]
             ends_punct = cur[-1]["text"][-1] in ".?!,"
+            speaker_changed = w["speaker"] != cur[-1]["speaker"]
             total_chars = sum(len(x["text"]) for x in cur) + len(w["text"])
-            if len(cur) >= 2 or ends_punct or gap > 0.24 or total_chars > 14:
+            if len(cur) >= 2 or ends_punct or speaker_changed or gap > 0.24 or total_chars > 14:
                 raw_chunks.append(cur)
                 cur = []
         cur.append(w)
@@ -114,6 +116,7 @@ def build_caption_chunks(
         chunks.append(
             {
                 "id": f"cap_{idx}",
+                "speaker": ch[0]["speaker"],
                 "start_s": round(start_s, 3),
                 "end_s": round(end_s, 3),
                 "duration_s": round(end_s - start_s, 3),
@@ -138,6 +141,7 @@ def _extract_impact_times(
     aligned_words: list[dict[str, Any]] | None = None,
     speed_factor: float = 1.0,
     audio_delay_s: float = 0.14,
+    turn_spans: list[dict[str, Any]] | None = None,
 ) -> list[float]:
     """Compute exact seconds of dramatic scene hits for Canvas speed-lines & shockwave rings."""
     times: list[float] = [0.06, 0.72]
@@ -148,6 +152,7 @@ def _extract_impact_times(
             aligned_words=aligned_words,
             speed_factor=speed_factor,
             audio_delay_s=audio_delay_s,
+            turn_spans=turn_spans,
         )
         for c, (t_start, t_end) in zip(cuts, bounds):
             dur = t_end - t_start
@@ -179,6 +184,7 @@ def render_hyperframes_overlay(
     workers: int = 4,
     vp9_cpu_used: int = 6,
     timeout_s: int = 420,
+    turn_spans: list[dict[str, Any]] | None = None,
 ) -> tuple[Path, list[tuple[float, str]]]:
     """
     Build deterministic HyperFrames HTML+GSAP+Canvas composition and render a clean transparent VP9 WebM overlay
@@ -204,7 +210,14 @@ def render_hyperframes_overlay(
     shutil.copy2(gsap_src, assets_vendor / "gsap.min.js")
 
     chunks = build_caption_chunks(aligned_words, total_dur, audio_delay_s, speed_factor)
-    impacts = _extract_impact_times(episode.get("cuts"), total_dur, aligned_words, speed_factor, audio_delay_s)
+    impacts = _extract_impact_times(
+        episode.get("cuts"),
+        total_dur,
+        aligned_words,
+        speed_factor,
+        audio_delay_s,
+        turn_spans=turn_spans,
+    )
 
     hook_title = str(episode.get("hook_title") or "תשאלו את דוד ויקי!").strip()
     hook_dur = round(min(3.8, max(2.0, total_dur * 0.35)), 3)
@@ -231,6 +244,7 @@ def render_hyperframes_overlay(
 
     caps_html_parts: list[str] = []
     for ch in chunks:
+        is_asker = ch.get("speaker") == "asker"
         words_spans = " ".join(
             f'<span id="{w["id"]}" class="cw{" cw-num" if w["is_num"] else ""}">{html.escape(w["text"])}</span>'
             for w in ch["words"]
@@ -239,7 +253,7 @@ def render_hyperframes_overlay(
             f"""
   <div id="{ch['id']}" class="clip layer-full" data-start="{ch['start_s']}" data-duration="{ch['duration_s']}" data-track-index="4">
     <div class="cap-wrap">
-      <div id="{ch['id']}_in" class="cap-box">{words_spans}</div>
+      <div id="{ch['id']}_in" class="cap-box{" cap-asker" if is_asker else ""}">{words_spans}</div>
     </div>
   </div>"""
         )
@@ -329,6 +343,9 @@ def render_hyperframes_overlay(
       -3.5px 3.5px 0 #000, 3.5px 3.5px 0 #000,
       0 7px 18px rgba(0,0,0,0.96);
     overflow: visible;
+  }}
+  .cap-asker {{
+    color: #D9FCFF;
   }}
   .cw {{
     display: inline-block; padding: 0 3px; white-space: nowrap;
@@ -482,11 +499,13 @@ def render_hyperframes_overlay(
     for (let wi = 0; wi < ch.words.length; wi++) {{
       const w = ch.words[wi];
       const wSel = `#${{w.id}}`;
-      const activeCol = w.is_num ? "#6BFF9E" : "#FFE135";
+      const baseCol = ch.speaker === "asker" ? "#D9FCFF" : "#FFFFFF";
+      const hotCol = ch.speaker === "asker" ? "#45ECFF" : "#FFE135";
+      const activeCol = w.is_num ? "#6BFF9E" : hotCol;
       const wTilt = wi % 2 === 0 ? -2.5 : 2.5;
       tl.to(wSel, {{ color: activeCol, scale: 1.24, y: -7, rotation: wTilt, duration: 0.08, ease: "back.out(2.4)" }}, w.start_s);
       if (w.end_s + 0.04 < ch.end_s - 0.08) {{
-        tl.to(wSel, {{ color: w.is_num ? "#6BFF9E" : "#FFFFFF", scale: 1.0, y: 0, rotation: 0, duration: 0.08 }}, w.end_s);
+        tl.to(wSel, {{ color: w.is_num ? "#6BFF9E" : baseCol, scale: 1.0, y: 0, rotation: 0, duration: 0.08 }}, w.end_s);
       }}
     }}
     tl.to(boxSel, {{ opacity: 0, y: -8, scale: 0.90, duration: 0.10, ease: "power2.in" }}, Math.max(ch.start_s + 0.05, ch.end_s - 0.10));
