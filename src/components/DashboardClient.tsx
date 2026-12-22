@@ -130,7 +130,7 @@ export default function DashboardClient({ initialData }: { initialData: Dashboar
     { key: "all", label: "הכול (מאוחד)" },
     { key: "instagram", label: "Instagram Reels", badge: "חי" },
     { key: "youtube", label: "YouTube Shorts", badge: data.integrations.youtube_api_configured ? "חי" : "בקרוב" },
-    { key: "tiktok", label: "TikTok", badge: "בקרוב" },
+    { key: "tiktok", label: "TikTok", badge: data.channel.tiktok_connected ? "פעיל" : "בקרוב" },
   ];
 
   return (
@@ -157,7 +157,7 @@ export default function DashboardClient({ initialData }: { initialData: Dashboar
             דוד ויקי Studio · <span className="text-amber-400">@{data.channel.instagram_handle}</span>
           </h1>
           <p className="text-sm text-slate-400">
-            דשבורד מעקב ביצועים, שעות פרסום אפקטיביות וסגנונות תוכן — מוכן להתרחבות ליוטיוב וטיקטוק
+            דשבורד מעקב ביצועים, שעות פרסום אפקטיביות וסגנונות תוכן — אינסטגרם, יוטיוב שורטס וטיקטוק
           </p>
         </div>
 
@@ -452,6 +452,16 @@ export default function DashboardClient({ initialData }: { initialData: Dashboar
                               YT <ExternalLink className="h-3 w-3" />
                             </a>
                           ) : null}
+                          {ep.tiktok_url ? (
+                            <a
+                              href={ep.tiktok_url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 rounded-lg bg-cyan-500/15 border border-cyan-500/30 px-2 py-1 text-xs text-cyan-300 hover:bg-cyan-500/25"
+                            >
+                              TT <ExternalLink className="h-3 w-3" />
+                            </a>
+                          ) : null}
                           {ep.cloudinary_url ? (
                             <a
                               href={ep.cloudinary_url}
@@ -517,9 +527,15 @@ export default function DashboardClient({ initialData }: { initialData: Dashboar
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-slate-400">YouTube Shorts API</span>
+              <span className="text-slate-400">YouTube Shorts (Buffer + Analytics)</span>
               <span className={data.integrations.youtube_api_configured ? "text-emerald-400 font-semibold" : "text-slate-500"}>
                 {data.integrations.youtube_api_configured ? "מחובר" : "יוגדר בפתיחת הערוץ"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-slate-400">TikTok (Buffer Auto-Publish)</span>
+              <span className={data.channel.tiktok_connected ? "text-emerald-400 font-semibold" : "text-slate-500"}>
+                {data.channel.tiktok_connected ? "מחובר" : "ממתין לחיבור"}
               </span>
             </div>
           </div>

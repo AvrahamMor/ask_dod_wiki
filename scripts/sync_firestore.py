@@ -154,6 +154,7 @@ def build_episode_payload(entry: dict[str, Any], now_iso: str) -> dict[str, Any]
         "permalink": entry.get("permalink"),
         "youtube_video_id": entry.get("youtube_video_id"),
         "youtube_url": entry.get("youtube_url"),
+        "tiktok_url": entry.get("tiktok_url"),
     }
     return {k: v for k, v in doc.items() if v is not None or k in ("published_at", "publish_hour_il", "day_of_week_il")}
 
@@ -169,9 +170,13 @@ def build_channel_payload(
         "brand_name": config.get("brand_name", "תשאלו את דוד ויקי"),
         "instagram_handle": config.get("instagram_handle", "ask.dod.wiki"),
         "instagram_page_id": str(config.get("instagram_page_id", "17841450981020700")),
-        "autopilot_schedule": "09:00 Asia/Jerusalem",
+        "autopilot_schedule": "09:00 Asia/Jerusalem (א'-ו')",
         "last_synced_at": now_iso or datetime.now(timezone.utc).isoformat(),
     }
+    if config.get("buffer_youtube_channel_id"):
+        payload["youtube_connected"] = True
+    if config.get("buffer_tiktok_channel_id"):
+        payload["tiktok_connected"] = True
     if followers_count is not None:
         payload["followers_count"] = followers_count
     if follows_count is not None:

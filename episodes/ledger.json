@@ -152,6 +152,27 @@
       "buffer_post_id": "6b28d3291ade8fa540f2ffea",
       "tiktok_buffer_post_id": "6b28d32c1ade8fa540f306c6",
       "tiktok_url": "https://tiktok.com/@popaebczmr7/video/7721653722949930258"
+    },
+    {
+      "episode_number": 8,
+      "slug": "ep008",
+      "mode": "image_animated",
+      "topic": "למה במראה אתה נראה חתיך ובסלפי כמו תפוח אדמה?!",
+      "hook_title": "המראה משקרת לך בפנים?!",
+      "duration_seconds": 72.52,
+      "output_mp4": "episodes/ep008/final_reel.mp4",
+      "cloudinary_url": "https://res.cloudinary.com/cuewjkrt/video/upload/v1797946091/dod_wiki_reels/jgdpux0wtzgzl6cxyyvv.mp4",
+      "published_date": "2026-12-22",
+      "published_at": "2026-12-22T13:34:46.813720+00:00",
+      "status": "published",
+      "published": true,
+      "instagram_buffer_post_id": "6b2a7b0892043bee71c5c215",
+      "permalink": "https://www.instagram.com/reel/DhQK7U2I_2S/",
+      "youtube_video_id": "VokVWKcdtPU",
+      "youtube_url": "https://www.youtube.com/shorts/VokVWKcdtPU",
+      "buffer_post_id": "6b2a7c04768d8441bcb2ffee",
+      "tiktok_buffer_post_id": "6b2a7c082e721ce1592d122e",
+      "tiktok_url": "https://tiktok.com/@popaebczmr7/video/7722120865982205192"
     }
   ]
 }

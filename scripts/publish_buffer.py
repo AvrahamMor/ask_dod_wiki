@@ -305,7 +305,7 @@ def _create_and_wait_buffer_post(
         )
 
     return {
-        "ok": status in ("sent", "scheduled"),
+        "ok": status in ("sent", "scheduled", "sending"),
         "buffer_post_id": post_id,
         "status": status,
         "due_at": due_at,
@@ -516,7 +516,7 @@ def publish_instagram_reel(
     asset_id: str | None = None,
     due_at_iso: str | None = None,
     share_to_feed: bool = True,
-    publish_timeout_s: int = 240,
+    publish_timeout_s: int = 420,
 ) -> dict[str, Any]:
     """Upload a video (unless asset_id is supplied) and publish immediately or schedule an Instagram Reel via Buffer."""
     tok = api_key or resolve_buffer_api_key()

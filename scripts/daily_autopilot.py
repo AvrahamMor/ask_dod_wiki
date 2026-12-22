@@ -74,10 +74,6 @@ ImageKey = Literal[
     "pose_angry.jpg",
     "pose_facepalm.jpg",
     "pose_smug.jpg",
-    "loop_angry.mp4",
-    "loop_shocked.mp4",
-    "loop_smug.mp4",
-    "loop_facepalm.mp4",
     "scene_1.jpg",
     "scene_2.jpg",
     "scene_3.jpg",
@@ -90,29 +86,24 @@ SfxType = Literal["", "whoosh", "pop", "ding", "boom"]
 
 class TopicImageSpec(BaseModel):
     filename: Literal["scene_1.jpg", "scene_2.jpg", "scene_3.jpg", "scene_4.jpg", "scene_5.jpg"]
-    prompt: str = Field(description="Detailed 9:16 3D cartoon scene prompt in English with NO text/watermarks.")
+    prompt: str = Field(description="9:16 3D cartoon prompt in English.")
 
 
 class CutSpec(BaseModel):
     image_key: ImageKey
     motion: MotionType
-    weight: float = Field(ge=0.5, le=1.6, description="Relative duration weight around 1.0.")
-    sfx: SfxType = Field(default="", description="Optional cartoon SFX at cut entry: whoosh, pop, ding, boom, or empty.")
-    anchor_phrase: str = Field(
-        default="",
-        description="2-4 exact consecutive Hebrew words copied VERBATIM from script where this shot must snap onto screen (REQUIRED on scene_1..scene_5 and closing pose; empty string for intermediate reaction cuts).",
-    )
+    weight: float = Field(description="Relative weight (0.6-1.5).")
+    sfx: SfxType = Field(default="", description="SFX at cut entry.")
+    anchor_phrase: str = Field(default="", description="2-4 verbatim Hebrew words from script.")
 
 
 class EpisodeDraft(BaseModel):
-    topic: str = Field(description="Fresh curiosity question in Hebrew.")
-    hook_title: str = Field(description="Punchy 4-6 word Hebrew hook banner.")
-    script: str = Field(
-        description="175-205 word spoken Hebrew script (~61.5-66s) with explosive 0-3s hook, grumpy sarcastic Dod Wiki rant, and binary-choice/share CTA."
-    )
-    caption: str = Field(description="Punchy Hebrew caption with share trigger, comment debate question, and #תשאלואתדודויקי hashtags.")
-    topic_images: list[TopicImageSpec] = Field(min_length=5, max_length=5)
-    cuts: list[CutSpec] = Field(min_length=20, max_length=26)
+    topic: str = Field(description="Curiosity question in Hebrew.")
+    hook_title: str = Field(description="3-5 word Hebrew hook.")
+    script: str = Field(description="175-205 word Hebrew script.")
+    caption: str = Field(description="Hebrew IG/TikTok caption.")
+    topic_images: list[TopicImageSpec]
+    cuts: list[CutSpec]
 
 
 def setup_logging() -> logging.Logger:
@@ -241,6 +232,11 @@ Create Episode #{ep_num} (slug: {slug}) following these exact rules:
             word_count = len(candidate.script.split())
             if word_count < 145 or word_count > 235:
                 raise ValueError(f"Script word count {word_count} outside safe range [145, 235]")
+            seen_scenes = {item.filename for item in candidate.topic_images}
+            if seen_scenes != set(SCENE_FILES):
+                raise ValueError(f"topic_images missing scenes: {set(SCENE_FILES) - seen_scenes}")
+            if len(candidate.cuts) < 14:
+                raise ValueError(f"Too few cuts ({len(candidate.cuts)}); need at least 14")
             draft = candidate
             break
         except Exception as exc:
@@ -259,7 +255,7 @@ Create Episode #{ep_num} (slug: {slug}) following these exact rules:
         cut_entry = {
             "image": resolve_image_path(slug, c.image_key),
             "motion": c.motion,
-            "weight": round(float(c.weight), 2),
+            "weight": round(max(0.5, min(1.6, float(c.weight))), 2),
         }
         if c.sfx:
             cut_entry["sfx"] = c.sfx
@@ -542,7 +538,7 @@ def main() -> int:
         has_yt_handled = bool(yt_res and yt_res.get("ok"))
         has_yt_live = bool(yt_res and yt_res.get("youtube_video_id"))
         has_tt = bool(tt_res and tt_res.get("ok"))
-        has_ig = bool(ig_res and ig_res.get("ok"))
+        has_ig = bool(ig_res and (ig_res.get("ok") or ig_res.get("status") in ("sent", "scheduled", "sending")))
 
         wh_res = None
         if not has_ig:

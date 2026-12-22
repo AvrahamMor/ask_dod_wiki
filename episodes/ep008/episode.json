@@ -1,0 +1,168 @@
+{
+  "episode_number": 8,
+  "slug": "ep008",
+  "mode": "image_animated",
+  "topic": "למה במראה אתה נראה חתיך ובסלפי כמו תפוח אדמה?!",
+  "hook_title": "המראה משקרת לך בפנים?!",
+  "speed_factor": 1.06,
+  "min_duration_s": 61.5,
+  "audio_delay_s": 0.14,
+  "tail_s": 0.65,
+  "script": "אתה באמת חושב שאתה נראה כמו במראה?! תתעורר חמוד, המוח שלך משקר לך בפנים! אתה מסתכל במראה בבוקר, מסדר את הבלורית, מחייך לעצמך ואומר וואלה אני נראה מיליון דולר. ואז חבר מצלם אותך או שאתה פותח מצלמה קדמית, ופתאום יוצא לך פרצוף של תפוח אדמה מעוך. איך זה קורה?! יש לזה שתי סיבות מדעיות אכזריות. ראשונה, הפנים שלך לא סימטריות. של כולנו. עין אחת טיפה יותר גבוהה, החיוך נוטה הצידה. אבל המוח שלך התרגל לראות במראה את ההשתקפות ההפוכה שלך אלפי פעמים, ופסיכולוגים קוראים לזה אפקט החשיפה. המוח מתאהב במה שמוכר לו. כשהמצלמה מראה את הצד האמיתי שלך, בדיוק כמו שכולם רואים אותך ברחוב, המוח שלך נכנס לפאניקה כי הכול מרגיש לו עקום ומוזר. סיבה שנייה, עדשת הסלפי. העדשה בטלפון רחבה מדי, וכשאתה דוחף אותה קרוב לפרצוף, היא מנפחת לך את האף בשלושים אחוז ומקטינה את האוזניים כמו ליצן. אז מצטער לבאס, איך שאתה יוצא בתמונה רגילה? ככה כולם רואים אותך במציאות. כתבו אחד אם המראה היא החברה הכי טובה שלכם או שתיים אם שברתם עכשיו את הטלפון. שלחו לחבר שנראה טוב רק במראה של המעלית, ותלחצו עוקב לפני שמחר דוד ויקי שובר עוד מיתוס!",
+  "caption": "המראה בבית עושה עליכם קומבינה והמצלמה של הטלפון רק חושפת את האמת המדעית הכואבת. כתבו בתגובות 1 אם אתם נאמנים למראה או 2 אם מחקתם עכשיו את הגלריה! שלחו לחבר שנראה טוב רק במראה של המעלית ותעקבו לעוד מיתוסים שמתנפצים. #תשאלואתדודויקי #מדע #פסיכולוגיה #עובדות #רילס #הומורישראלי #סלפי",
+  "topic_images": [
+    {
+      "path": "episodes/ep008/scene_1.jpg",
+      "prompt": "Over-the-shoulder POV in a steamy bathroom mirror: Grumpy, cynical, impatient middle-aged Israeli uncle cartoon caricature matching the exact character in the reference image: balding crown with wild graying side hair, thick bushy eyebrows, half-lidded sarcastic eyes, big comedic nose, crooked black glasses, scruffy stubble, rumpled mustard-yellow polo shirt, striking a suave overly-confident finger-guns pose and winking at his reflection while golden starlight sparkles around the mirror, vibrant stylized 3D cartoon look, teal-blue and warm golden-amber lighting. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    },
+    {
+      "path": "episodes/ep008/scene_2.jpg",
+      "prompt": "Close-up POV of a cartoon hand holding up a smartphone: on the glowing phone screen is a hilarious unflattering distorted selfie of a squished grumpy potato-shaped face wearing crooked black glasses and a rumpled mustard-yellow polo shirt with wide horrified eyes, dramatic cool teal-blue screen glow contrasting with warm golden-amber room background. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    },
+    {
+      "path": "episodes/ep008/scene_3.jpg",
+      "prompt": "Split-screen comedic visual gag of the grumpy middle-aged Israeli uncle cartoon caricature matching the exact character in the reference image: balding crown with wild graying side hair, thick bushy eyebrows, big comedic nose, crooked black glasses, scruffy stubble, rumpled mustard-yellow polo shirt, facing straight ahead with one half smugly smiling and the other half slightly lopsided, separated down the middle by a glowing vertical mirror line while a cute pink cartoon brain with tiny arms hugs the mirror-flipped half surrounded by floating hearts, teal-blue and warm golden-amber lighting. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    },
+    {
+      "path": "episodes/ep008/scene_4.jpg",
+      "prompt": "Extreme comedic fisheye close-up from inside a smartphone camera lens looking up at the grumpy middle-aged Israeli uncle cartoon caricature matching the exact character in the reference image: balding crown with wild graying side hair, thick bushy eyebrows, half-lidded sarcastic eyes, crooked black glasses, scruffy stubble, rumpled mustard-yellow polo shirt, holding his phone inches from his face so his big comedic nose balloons huge right into the lens while his ears shrink tiny like a shocked circus clown, teal-blue and warm golden-amber lighting. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    },
+    {
+      "path": "episodes/ep008/scene_5.jpg",
+      "prompt": "Wide comedic sunny street scene: the grumpy middle-aged Israeli uncle cartoon caricature matching the exact character in the reference image: balding crown with wild graying side hair, thick bushy eyebrows, half-lidded sarcastic eyes, big comedic nose, crooked black glasses, scruffy stubble, rumpled mustard-yellow polo shirt, standing awkwardly frozen on a sidewalk holding his phone while three cartoon passersby stare at him with wide-eyed shock and stifled laughter as they walk past, vibrant stylized 3D cartoon look, teal-blue and warm golden-amber lighting. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    }
+  ],
+  "cuts": [
+    {
+      "image": "brand/poses/pose_shocked.jpg",
+      "motion": "zoom_in",
+      "weight": 0.6,
+      "sfx": "pop"
+    },
+    {
+      "image": "brand/poses/pose_angry.jpg",
+      "motion": "shake_angry",
+      "weight": 0.65,
+      "sfx": "boom"
+    },
+    {
+      "image": "episodes/ep008/scene_1.jpg",
+      "motion": "zoom_in",
+      "weight": 0.75,
+      "sfx": "whoosh",
+      "anchor_phrase": "נראה מיליון דולר"
+    },
+    {
+      "image": "brand/poses/pose_host.jpg",
+      "motion": "pan_right",
+      "weight": 0.85
+    },
+    {
+      "image": "episodes/ep008/scene_2.jpg",
+      "motion": "zoom_out",
+      "weight": 1.0,
+      "sfx": "boom",
+      "anchor_phrase": "תפוח אדמה מעוך"
+    },
+    {
+      "image": "brand/poses/pose_facepalm.jpg",
+      "motion": "shake_angry",
+      "weight": 0.8,
+      "sfx": "pop"
+    },
+    {
+      "image": "brand/poses/pose_host.jpg",
+      "motion": "zoom_in",
+      "weight": 0.85,
+      "sfx": "ding"
+    },
+    {
+      "image": "brand/poses/pose_shocked.jpg",
+      "motion": "pan_left",
+      "weight": 0.8
+    },
+    {
+      "image": "episodes/ep008/scene_3.jpg",
+      "motion": "pan_right",
+      "weight": 1.05,
+      "sfx": "whoosh",
+      "anchor_phrase": "ההשתקפות ההפוכה שלך"
+    },
+    {
+      "image": "brand/poses/pose_host.jpg",
+      "motion": "zoom_out",
+      "weight": 0.85
+    },
+    {
+      "image": "brand/poses/pose_angry.jpg",
+      "motion": "zoom_in",
+      "weight": 0.9,
+      "sfx": "ding"
+    },
+    {
+      "image": "brand/poses/pose_shocked.jpg",
+      "motion": "shake_angry",
+      "weight": 0.85,
+      "sfx": "pop"
+    },
+    {
+      "image": "brand/poses/pose_facepalm.jpg",
+      "motion": "zoom_out",
+      "weight": 0.9
+    },
+    {
+      "image": "brand/poses/pose_angry.jpg",
+      "motion": "pan_left",
+      "weight": 0.85,
+      "sfx": "whoosh"
+    },
+    {
+      "image": "episodes/ep008/scene_4.jpg",
+      "motion": "zoom_in",
+      "weight": 1.1,
+      "sfx": "boom",
+      "anchor_phrase": "מנפחת לך את האף"
+    },
+    {
+      "image": "brand/poses/pose_shocked.jpg",
+      "motion": "zoom_out",
+      "weight": 0.85,
+      "sfx": "pop"
+    },
+    {
+      "image": "brand/poses/pose_facepalm.jpg",
+      "motion": "pan_right",
+      "weight": 0.85
+    },
+    {
+      "image": "episodes/ep008/scene_5.jpg",
+      "motion": "pan_left",
+      "weight": 1.0,
+      "sfx": "whoosh",
+      "anchor_phrase": "רואים אותך במציאות"
+    },
+    {
+      "image": "brand/poses/pose_angry.jpg",
+      "motion": "shake_angry",
+      "weight": 0.85
+    },
+    {
+      "image": "brand/poses/pose_host.jpg",
+      "motion": "zoom_in",
+      "weight": 0.9,
+      "sfx": "ding"
+    },
+    {
+      "image": "brand/poses/pose_facepalm.jpg",
+      "motion": "pan_left",
+      "weight": 0.8
+    },
+    {
+      "image": "brand/poses/pose_smug.jpg",
+      "motion": "zoom_out",
+      "weight": 1.1,
+      "sfx": "pop",
+      "anchor_phrase": "שלחו לחבר שנראה"
+    }
+  ]
+}
