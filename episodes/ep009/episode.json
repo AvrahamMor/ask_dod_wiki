@@ -1,0 +1,215 @@
+{
+  "episode_number": 9,
+  "slug": "ep009",
+  "mode": "image_animated",
+  "format": "dialogue",
+  "trend_source": "evergreen",
+  "topic": "למה אתה מרגיש שאתה נופל מצוק וקופץ בבהלה שנייה לפני שאתה נרדם?!",
+  "hook_title": "למה הגוף קופץ בשינה?!",
+  "speed_factor": 1.06,
+  "min_duration_s": 61.5,
+  "audio_delay_s": 0.14,
+  "tail_s": 0.65,
+  "dialogue_turns": [
+    {
+      "speaker": "asker",
+      "text": "רגע דוד ויקי, איך לעזאזל אני שנייה לפני שינה ופתאום מרגיש שאני נופל מהגג של עזריאלי?!"
+    },
+    {
+      "speaker": "dod_wiki",
+      "text": "תירגע, זה כי המוח שלך דרמטי כמעט כמוך כשהאוטובוס בורח לך, אורי. כשאנחנו נרדמים, הדופק יורד והשרירים מתרפים במהירות כזאת שהמוח נכנס לפאניקה מוחלטת. הוא מפרש את ההירגעות הפתאומית בתור סכנת חיים וחושב שאנחנו בכלל צונחים מעץ או מתעלפים עכשיו. אז במקום לתת לך לישון בשקט, המוח לוחץ על כפתור אדום ושולח מכת חשמל עצבנית ישר לרגליים שלך כדי להעיר אותך ולוודא שאתה עדיין חי."
+    },
+    {
+      "speaker": "asker",
+      "text": "רגע, אז המוח שלי ממש מחשמל אותי מתוך שינה רק כדי לבדוק שאני לא מת?!"
+    },
+    {
+      "speaker": "dod_wiki",
+      "text": "בדיוק, גאון של אמא. התופעה הזאת היא בכלל שריד קדום מהימים שישנו על עצים גבוהים והגוף פחד שנחליק למטה באמצע הלילה. היום אתה שוכב על מזרן אורטופדי עם מזגן, אבל כשאתה שותה קפה מאוחר, חי בלחץ או גולל בטלפון עד שתיים בלילה, המנגנון משתגע לגמרי. הגוף קורס מרוב עייפות בזמן שהמוח עדיין ער, והקפיצה הזאת מטיסה אותך מהמיטה כאילו נזכרת ששכחת לכבות את הדוד."
+    },
+    {
+      "speaker": "asker",
+      "text": "וואו, זה קורה לי כמעט כל לילה ואני תמיד נלחץ!"
+    },
+    {
+      "speaker": "dod_wiki",
+      "text": "כתבו אחת אם הקפיצה הזאת מעירה אתכם בבהלה, או שתיים אם אתם חוזרים לישון ישר. שלחו לחבר שנבהל בלילה ותלחצו עוקב לפני שמחר דוד ויקי שובר עוד מיתוס."
+    }
+  ],
+  "script": "רגע דוד ויקי, איך לעזאזל אני שנייה לפני שינה ופתאום מרגיש שאני נופל מהגג של עזריאלי?! תירגע, זה כי המוח שלך דרמטי כמעט כמוך כשהאוטובוס בורח לך, אורי. כשאנחנו נרדמים, הדופק יורד והשרירים מתרפים במהירות כזאת שהמוח נכנס לפאניקה מוחלטת. הוא מפרש את ההירגעות הפתאומית בתור סכנת חיים וחושב שאנחנו בכלל צונחים מעץ או מתעלפים עכשיו. אז במקום לתת לך לישון בשקט, המוח לוחץ על כפתור אדום ושולח מכת חשמל עצבנית ישר לרגליים שלך כדי להעיר אותך ולוודא שאתה עדיין חי. רגע, אז המוח שלי ממש מחשמל אותי מתוך שינה רק כדי לבדוק שאני לא מת?! בדיוק, גאון של אמא. התופעה הזאת היא בכלל שריד קדום מהימים שישנו על עצים גבוהים והגוף פחד שנחליק למטה באמצע הלילה. היום אתה שוכב על מזרן אורטופדי עם מזגן, אבל כשאתה שותה קפה מאוחר, חי בלחץ או גולל בטלפון עד שתיים בלילה, המנגנון משתגע לגמרי. הגוף קורס מרוב עייפות בזמן שהמוח עדיין ער, והקפיצה הזאת מטיסה אותך מהמיטה כאילו נזכרת ששכחת לכבות את הדוד. וואו, זה קורה לי כמעט כל לילה ואני תמיד נלחץ! כתבו אחת אם הקפיצה הזאת מעירה אתכם בבהלה, או שתיים אם אתם חוזרים לישון ישר. שלחו לחבר שנבהל בלילה ותלחצו עוקב לפני שמחר דוד ויקי שובר עוד מיתוס.",
+  "caption": "מכירים את הקפיצה המפחידה הזאת שנייה לפני שנרדמים?! מסתבר שהמוח פשוט נכנס לפאניקה ושולח מכת חשמל לבדוק שאתם חיים! כתבו 1 אם זה מעיר אתכם לגמרי או 2 אם אתם נרדמים ישר, ושלחו לחבר שגולל בטלפון עד שתיים בלילה! #תשאלואתדודויקי #מדע #פסיכולוגיה #עובדות #רילס #הומורישראלי #שינה",
+  "topic_images": [
+    {
+      "path": "episodes/ep009/scene_1.jpg",
+      "prompt": "Inside a whimsical stylized brain control room, a glowing pink cartoon brain with frantic wide eyes slams red emergency levers in total panic as warning sirens flash amber and teal-blue, while a monitor screen shows a tiny silhouette of a sleepy man drifting peacefully on a soft cloud. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    },
+    {
+      "path": "episodes/ep009/scene_2.jpg",
+      "prompt": "Grumpy, cynical, impatient middle-aged Israeli uncle cartoon caricature matching the exact character in the reference image: balding crown with wild graying side hair, thick bushy eyebrows, half-lidded sarcastic eyes, big comedic nose, crooked black glasses, scruffy stubble, rumpled mustard-yellow polo shirt, lying in a cozy bed fast asleep when a bright glowing cartoon lightning bolt zaps down from a giant red panic button above him, making his legs kick sharply up under the blanket in comedic shock, vibrant stylized 3D cartoon look, teal-blue and warm golden-amber lighting. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    },
+    {
+      "path": "episodes/ep009/scene_3.jpg",
+      "prompt": "Prehistoric caveman version of the grumpy, cynical, impatient middle-aged Israeli uncle cartoon caricature matching the exact character in the reference image: balding crown with wild graying side hair, thick bushy eyebrows, half-lidded sarcastic eyes, big comedic nose, crooked black glasses, scruffy stubble, wearing a rumpled mustard-yellow caveman fur tunic, precariously trying to sleep balanced high up on a mossy jungle tree branch at night with one leg slipping off the edge, vibrant stylized 3D cartoon look, teal-blue moonlight and warm golden-amber firefly lighting. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    },
+    {
+      "path": "episodes/ep009/scene_4.jpg",
+      "prompt": "Grumpy, cynical, impatient middle-aged Israeli uncle cartoon caricature matching the exact character in the reference image: balding crown with wild graying side hair, thick bushy eyebrows, half-lidded sarcastic eyes, big comedic nose, crooked black glasses, scruffy stubble, rumpled mustard-yellow polo shirt, slumped on pillows in a dark bedroom late at night with bright cold smartphone glare on his exhausted face as he scrolls endlessly, an empty espresso mug on the nightstand and tiny dizzy sparks floating around his head, vibrant stylized 3D cartoon look, teal-blue and warm golden-amber lighting. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    },
+    {
+      "path": "episodes/ep009/scene_5.jpg",
+      "prompt": "Grumpy, cynical, impatient middle-aged Israeli uncle cartoon caricature matching the exact character in the reference image: balding crown with wild graying side hair, thick bushy eyebrows, big comedic nose, crooked black glasses flying slightly off his face, scruffy stubble, rumpled mustard-yellow polo shirt, rocketing two feet into mid-air straight above his messy bed with pillows and blankets flying everywhere in an exaggerated mid-sleep startled jolt, vibrant stylized 3D cartoon look, teal-blue and warm golden-amber lighting. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    }
+  ],
+  "cuts": [
+    {
+      "turn_index": 0,
+      "image": "brand/poses_asker/asker_curious.jpg",
+      "motion": "zoom_in",
+      "weight": 0.7,
+      "sfx": "whoosh"
+    },
+    {
+      "turn_index": 0,
+      "image": "brand/poses_asker/asker_confused.jpg",
+      "motion": "shake_angry",
+      "weight": 0.75,
+      "sfx": "pop"
+    },
+    {
+      "turn_index": 1,
+      "image": "brand/poses/pose_facepalm.jpg",
+      "motion": "zoom_in",
+      "weight": 0.8,
+      "sfx": "whoosh",
+      "anchor_phrase": "המוח שלך דרמטי"
+    },
+    {
+      "turn_index": 1,
+      "image": "brand/poses/pose_host.jpg",
+      "motion": "pan_right",
+      "weight": 0.9,
+      "anchor_phrase": "הדופק יורד והשרירים מתרפים"
+    },
+    {
+      "turn_index": 1,
+      "image": "episodes/ep009/scene_1.jpg",
+      "motion": "zoom_in",
+      "weight": 1.2,
+      "sfx": "boom",
+      "anchor_phrase": "המוח נכנס לפאניקה מוחלטת"
+    },
+    {
+      "turn_index": 1,
+      "image": "brand/poses/pose_shocked.jpg",
+      "motion": "pan_left",
+      "weight": 0.95,
+      "sfx": "pop",
+      "anchor_phrase": "צונחים מעץ או מתעלפים"
+    },
+    {
+      "turn_index": 1,
+      "image": "episodes/ep009/scene_2.jpg",
+      "motion": "shake_angry",
+      "weight": 1.25,
+      "sfx": "boom",
+      "anchor_phrase": "ושולח מכת חשמל עצבנית"
+    },
+    {
+      "turn_index": 1,
+      "image": "brand/poses/pose_smug.jpg",
+      "motion": "zoom_out",
+      "weight": 0.85,
+      "anchor_phrase": "ולוודא שאתה עדיין חי"
+    },
+    {
+      "turn_index": 2,
+      "image": "brand/poses_asker/asker_mindblown.jpg",
+      "motion": "zoom_in",
+      "weight": 0.8,
+      "sfx": "whoosh"
+    },
+    {
+      "turn_index": 2,
+      "image": "brand/poses_asker/asker_confused.jpg",
+      "motion": "pan_right",
+      "weight": 0.8,
+      "sfx": "pop"
+    },
+    {
+      "turn_index": 3,
+      "image": "brand/poses/pose_smug.jpg",
+      "motion": "zoom_in",
+      "weight": 0.8,
+      "sfx": "ding",
+      "anchor_phrase": "גאון של אמא"
+    },
+    {
+      "turn_index": 3,
+      "image": "episodes/ep009/scene_3.jpg",
+      "motion": "pan_left",
+      "weight": 1.2,
+      "sfx": "whoosh",
+      "anchor_phrase": "שישנו על עצים גבוהים"
+    },
+    {
+      "turn_index": 3,
+      "image": "brand/poses/pose_host.jpg",
+      "motion": "zoom_out",
+      "weight": 0.9,
+      "anchor_phrase": "מזרן אורטופדי עם מזגן"
+    },
+    {
+      "turn_index": 3,
+      "image": "episodes/ep009/scene_4.jpg",
+      "motion": "zoom_in",
+      "weight": 1.2,
+      "sfx": "pop",
+      "anchor_phrase": "גולל בטלפון עד שתיים"
+    },
+    {
+      "turn_index": 3,
+      "image": "brand/poses/pose_angry.jpg",
+      "motion": "shake_angry",
+      "weight": 0.9,
+      "anchor_phrase": "הגוף קורס מרוב עייפות"
+    },
+    {
+      "turn_index": 3,
+      "image": "episodes/ep009/scene_5.jpg",
+      "motion": "zoom_out",
+      "weight": 1.25,
+      "sfx": "boom",
+      "anchor_phrase": "הקפיצה הזאת מטיסה אותך"
+    },
+    {
+      "turn_index": 4,
+      "image": "brand/poses_asker/asker_mindblown.jpg",
+      "motion": "zoom_in",
+      "weight": 0.8,
+      "sfx": "whoosh"
+    },
+    {
+      "turn_index": 5,
+      "image": "brand/poses/pose_host.jpg",
+      "motion": "zoom_in",
+      "weight": 0.95,
+      "sfx": "ding",
+      "anchor_phrase": "כתבו אחת אם הקפיצה"
+    },
+    {
+      "turn_index": 5,
+      "image": "brand/poses/pose_smug.jpg",
+      "motion": "pan_right",
+      "weight": 0.95,
+      "anchor_phrase": "חוזרים לישון ישר"
+    },
+    {
+      "turn_index": 5,
+      "image": "brand/poses/pose_angry.jpg",
+      "motion": "zoom_out",
+      "weight": 0.95,
+      "sfx": "pop",
+      "anchor_phrase": "דוד ויקי שובר עוד"
+    }
+  ]
+}
