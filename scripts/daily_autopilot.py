@@ -18,8 +18,10 @@ import os
 from pathlib import Path
 import re
 import shutil
+import socket
 import subprocess
 import sys
+import time
 from typing import Literal
 from zoneinfo import ZoneInfo
 
@@ -574,6 +576,30 @@ def resolve_webhook_url(config: dict, *, required: bool = False) -> str | None:
     return None
 
 
+def wait_for_internet(
+    hosts: tuple[str, ...] = ("api.cloudinary.com", "api.buffer.com", "generativelanguage.googleapis.com"),
+    timeout_s: float = 150.0,
+    logger: logging.Logger | None = None,
+) -> bool:
+    """Wait for DNS / network readiness when a laptop wakes from sleep or boots after 09:00."""
+    deadline = time.monotonic() + timeout_s
+    attempt = 0
+    while True:
+        attempt += 1
+        try:
+            for host in hosts:
+                socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+            return True
+        except OSError as exc:
+            if time.monotonic() >= deadline:
+                if logger:
+                    logger.warning("Network readiness timed out after %.0fs: %s", timeout_s, exc)
+                return False
+            if logger and attempt in (1, 6, 12):
+                logger.info("Waiting for Wi-Fi / DNS connectivity (%s)...", exc)
+            time.sleep(5)
+
+
 def write_status_report(status: str, details: list[str]) -> None:
     report_path = PROJECT_ROOT / "episodes" / "latest_status.md"
     now_str = datetime.now(ZoneInfo("Asia/Jerusalem")).strftime("%Y-%m-%d %H:%M:%S %Z")
@@ -629,107 +655,126 @@ def main() -> int:
                 logger.info("Episode %s already published for %s; skipping.", slug_done, today_il)
                 return 0
 
+        wait_for_internet(logger=logger)
+
         ep_num, slug = next_episode_info(ledger)
         ep_dir = PROJECT_ROOT / "episodes" / slug
         ep_dir.mkdir(parents=True, exist_ok=True)
         ep_json_path = ep_dir / "episode.json"
+        final_mp4 = ep_dir / "final_reel.mp4"
 
         ep_format = args.format
         if ep_format == "auto":
             ep_format = "dialogue" if config.get("asker_voice_id") else "monologue"
 
-        trends_brief = None
-        if not args.no_trends and not args.topic:
-            try:
-                trends_brief = fetch_safe_daily_trends()
-                save_trends_cache(PROJECT_ROOT / "episodes" / "latest_trends.json", trends_brief)
-                logger.info(
-                    "Fetched daily IL trends (%d items from %s)",
-                    len(trends_brief.get("items") or []),
-                    ", ".join(trends_brief.get("sources_ok") or []),
-                )
-            except Exception as tr_exc:
-                logger.warning("Trend fetcher failed (non-fatal): %s", tr_exc)
+        resumed_rendered = (
+            not args.dry_run
+            and not args.force
+            and not args.topic
+            and ep_json_path.exists()
+            and final_mp4.exists()
+            and final_mp4.stat().st_size > 1_000_000
+        )
 
-        learning_brief = None
-        try:
-            learning_brief = build_learning_brief(config, ledger, refresh_live=True, persist=True)
+        if resumed_rendered:
+            episode = json.loads(ep_json_path.read_text(encoding="utf-8"))
             logger.info(
-                "Analytics optimizer brief ready (%d episodes analyzed; YT refreshed=%s)",
-                learning_brief.get("episodes_analyzed", 0),
-                learning_brief.get("youtube_feed_refreshed", []),
+                "Resuming already-rendered %s (%d bytes, skipping duplicate Gemini generation & render)",
+                slug,
+                final_mp4.stat().st_size,
             )
-        except Exception as lr_exc:
-            logger.warning("Analytics optimizer failed (non-fatal): %s", lr_exc)
+        else:
+            trends_brief = None
+            if not args.no_trends and not args.topic:
+                try:
+                    trends_brief = fetch_safe_daily_trends()
+                    save_trends_cache(PROJECT_ROOT / "episodes" / "latest_trends.json", trends_brief)
+                    logger.info(
+                        "Fetched daily IL trends (%d items from %s)",
+                        len(trends_brief.get("items") or []),
+                        ", ".join(trends_brief.get("sources_ok") or []),
+                    )
+                except Exception as tr_exc:
+                    logger.warning("Trend fetcher failed (non-fatal): %s", tr_exc)
 
-        logger.info("Starting %s (episode #%d, format=%s, dry_run=%s)", slug, ep_num, ep_format, args.dry_run)
-        episode = generate_episode_json(
-            config,
-            ledger,
-            ep_num,
-            slug,
-            forced_topic=args.topic,
-            ep_format=ep_format,
-            trends_brief=trends_brief,
-            learning_brief=learning_brief,
-        )
-        ep_json_path.write_text(json.dumps(episode, ensure_ascii=False, indent=2), encoding="utf-8")
-        logger.info(
-            "Generated %s (%s, trend=%r): topic=%r | hook=%r",
-            ep_json_path.name,
-            episode.get("format"),
-            episode.get("trend_source"),
-            episode["topic"],
-            episode["hook_title"],
-        )
-
-        if args.dry_run and args.skip_media:
-            if config.get("buffer_organization_id"):
-                dry_res = verify_buffer_channels(config)
-                logger.info("Dry-run Buffer channels OK: %s", dry_res)
-                dry_label = "Buffer channels verified"
-            elif webhook_url:
-                dry_res = trigger_zapier_webhook(
-                    webhook_url,
-                    {"dry_run": True, "episode_slug": slug, "episode_number": ep_num},
+            learning_brief = None
+            try:
+                learning_brief = build_learning_brief(config, ledger, refresh_live=True, persist=True)
+                logger.info(
+                    "Analytics optimizer brief ready (%d episodes analyzed; YT refreshed=%s)",
+                    learning_brief.get("episodes_analyzed", 0),
+                    learning_brief.get("youtube_feed_refreshed", []),
                 )
-                logger.info("Dry-run webhook OK: %s", dry_res)
-                dry_label = "Zapier webhook dry-run response"
-            else:
-                raise RuntimeError("Neither Buffer channels nor ZAPIER_DOD_WIKI_WEBHOOK_URL are configured.")
-            write_status_report(
-                "DRY-RUN OK",
-                [
-                    f"Episode draft: `{slug}` — {episode['topic']}",
-                    f"Hook: {episode['hook_title']}",
-                    f"{dry_label}: `{json.dumps(dry_res, ensure_ascii=False)}`",
-                ],
+            except Exception as lr_exc:
+                logger.warning("Analytics optimizer failed (non-fatal): %s", lr_exc)
+
+            logger.info("Starting %s (episode #%d, format=%s, dry_run=%s)", slug, ep_num, ep_format, args.dry_run)
+            episode = generate_episode_json(
+                config,
+                ledger,
+                ep_num,
+                slug,
+                forced_topic=args.topic,
+                ep_format=ep_format,
+                trends_brief=trends_brief,
+                learning_brief=learning_brief,
             )
-            return 0
+            ep_json_path.write_text(json.dumps(episode, ensure_ascii=False, indent=2), encoding="utf-8")
+            logger.info(
+                "Generated %s (%s, trend=%r): topic=%r | hook=%r",
+                ep_json_path.name,
+                episode.get("format"),
+                episode.get("trend_source"),
+                episode["topic"],
+                episode["hook_title"],
+            )
 
-        produce_script = SCRIPT_DIR / "produce_episode.py"
-        logger.info("Running produce_episode.py for %s...", slug)
-        py_cli = Path(sys.executable).with_name("python.exe")
-        py_bin = str(py_cli) if py_cli.exists() else sys.executable
-        run_kwargs = {
-            "cwd": str(PROJECT_ROOT),
-            "capture_output": True,
-            "text": True,
-            "encoding": "utf-8",
-            "errors": "replace",
-        }
-        if sys.platform == "win32":
-            run_kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
-        proc = subprocess.run(
-            [py_bin, str(produce_script), "--episode-dir", str(ep_dir)],
-            **run_kwargs,
-        )
-        if proc.stdout:
-            logger.info("produce_episode stdout:\n%s", proc.stdout.strip())
-        if proc.returncode != 0:
-            raise RuntimeError(f"produce_episode.py failed ({proc.returncode}):\n{proc.stderr[-1500:]}")
+            if args.dry_run and args.skip_media:
+                if config.get("buffer_organization_id"):
+                    dry_res = verify_buffer_channels(config)
+                    logger.info("Dry-run Buffer channels OK: %s", dry_res)
+                    dry_label = "Buffer channels verified"
+                elif webhook_url:
+                    dry_res = trigger_zapier_webhook(
+                        webhook_url,
+                        {"dry_run": True, "episode_slug": slug, "episode_number": ep_num},
+                    )
+                    logger.info("Dry-run webhook OK: %s", dry_res)
+                    dry_label = "Zapier webhook dry-run response"
+                else:
+                    raise RuntimeError("Neither Buffer channels nor ZAPIER_DOD_WIKI_WEBHOOK_URL are configured.")
+                write_status_report(
+                    "DRY-RUN OK",
+                    [
+                        f"Episode draft: `{slug}` — {episode['topic']}",
+                        f"Hook: {episode['hook_title']}",
+                        f"{dry_label}: `{json.dumps(dry_res, ensure_ascii=False)}`",
+                    ],
+                )
+                return 0
 
-        final_mp4 = ep_dir / "final_reel.mp4"
+            produce_script = SCRIPT_DIR / "produce_episode.py"
+            logger.info("Running produce_episode.py for %s...", slug)
+            py_cli = Path(sys.executable).with_name("python.exe")
+            py_bin = str(py_cli) if py_cli.exists() else sys.executable
+            run_kwargs = {
+                "cwd": str(PROJECT_ROOT),
+                "capture_output": True,
+                "text": True,
+                "encoding": "utf-8",
+                "errors": "replace",
+            }
+            if sys.platform == "win32":
+                run_kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
+            proc = subprocess.run(
+                [py_bin, str(produce_script), "--episode-dir", str(ep_dir)],
+                **run_kwargs,
+            )
+            if proc.stdout:
+                logger.info("produce_episode stdout:\n%s", proc.stdout.strip())
+            if proc.returncode != 0:
+                raise RuntimeError(f"produce_episode.py failed ({proc.returncode}):\n{proc.stderr[-1500:]}")
+
         _, ffprobe_bin = find_ffmpeg_tools()
         duration_s = round(get_media_duration(ffprobe_bin, final_mp4), 2)
 
@@ -757,13 +802,27 @@ def main() -> int:
             )
             return 0
 
-        logger.info("Uploading %s to Cloudinary...", final_mp4.name)
-        cloud_res = upload_video(
-            final_mp4,
-            config["cloudinary_cloud_name"],
-            config["cloudinary_upload_preset"],
-        )
-        (ep_dir / "cloudinary.json").write_text(json.dumps(cloud_res, ensure_ascii=False, indent=2), encoding="utf-8")
+        wait_for_internet(hosts=("api.cloudinary.com", "api.buffer.com"), timeout_s=120.0, logger=logger)
+
+        cloud_json_path = ep_dir / "cloudinary.json"
+        cloud_res = None
+        if cloud_json_path.exists():
+            try:
+                cached = json.loads(cloud_json_path.read_text(encoding="utf-8"))
+                if cached.get("secure_url"):
+                    cloud_res = cached
+                    logger.info("Reusing existing Cloudinary upload: %s", cached["secure_url"])
+            except Exception:
+                cloud_res = None
+
+        if cloud_res is None:
+            logger.info("Uploading %s to Cloudinary...", final_mp4.name)
+            cloud_res = upload_video(
+                final_mp4,
+                config["cloudinary_cloud_name"],
+                config["cloudinary_upload_preset"],
+            )
+            cloud_json_path.write_text(json.dumps(cloud_res, ensure_ascii=False, indent=2), encoding="utf-8")
         secure_url = cloud_res["secure_url"]
         logger.info("Uploaded to Cloudinary: %s", secure_url)
 

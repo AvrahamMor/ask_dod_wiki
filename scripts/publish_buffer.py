@@ -43,26 +43,61 @@ def resolve_buffer_api_key() -> str:
     raise RuntimeError("BUFFER_API_KEY environment variable is not set.")
 
 
-def _graphql(api_key: str, query: str, variables: dict[str, Any] | None = None, timeout: int = 30) -> dict[str, Any]:
-    resp = requests.post(
-        BUFFER_GRAPHQL_URL,
-        headers={
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json",
-        },
-        json={"query": query, "variables": variables or {}},
-        timeout=timeout,
-    )
-    if not resp.ok:
-        raise RuntimeError(f"Buffer GraphQL HTTP {resp.status_code}: {resp.text[:500]}")
-    payload = resp.json()
-    if payload.get("errors"):
-        raise RuntimeError(f"Buffer GraphQL error: {json.dumps(payload['errors'], ensure_ascii=False)}")
-    return payload.get("data") or {}
+def _graphql(
+    api_key: str,
+    query: str,
+    variables: dict[str, Any] | None = None,
+    timeout: int = 30,
+    max_attempts: int = 3,
+) -> dict[str, Any]:
+    last_exc: Exception | None = None
+    for attempt in range(1, max_attempts + 1):
+        try:
+            resp = requests.post(
+                BUFFER_GRAPHQL_URL,
+                headers={
+                    "Authorization": f"Bearer {api_key}",
+                    "Content-Type": "application/json",
+                },
+                json={"query": query, "variables": variables or {}},
+                timeout=timeout,
+            )
+            if not resp.ok:
+                if resp.status_code >= 500 and attempt < max_attempts:
+                    last_exc = RuntimeError(f"Buffer GraphQL HTTP {resp.status_code}: {resp.text[:500]}")
+                    time.sleep(5 * attempt)
+                    continue
+                raise RuntimeError(f"Buffer GraphQL HTTP {resp.status_code}: {resp.text[:500]}")
+            payload = resp.json()
+            if payload.get("errors"):
+                raise RuntimeError(f"Buffer GraphQL error: {json.dumps(payload['errors'], ensure_ascii=False)}")
+            return payload.get("data") or {}
+        except requests.RequestException as exc:
+            last_exc = exc
+            if attempt < max_attempts:
+                time.sleep(5 * attempt)
+                continue
+            raise
+    raise RuntimeError(f"Buffer GraphQL failed after {max_attempts} attempts: {last_exc}")
 
 
 def _b64(text: str) -> str:
     return base64.b64encode(text.encode("utf-8")).decode("ascii")
+
+
+def _http_with_retry(method: str, url: str, *, max_attempts: int = 3, **kwargs: Any) -> requests.Response:
+    last_exc: Exception | None = None
+    for attempt in range(1, max_attempts + 1):
+        try:
+            resp = requests.request(method, url, **kwargs)
+            if resp.ok or resp.status_code < 500:
+                return resp
+            last_exc = RuntimeError(f"HTTP {resp.status_code} for {url}")
+        except requests.RequestException as exc:
+            last_exc = exc
+        if attempt < max_attempts:
+            time.sleep(5 * attempt)
+    raise RuntimeError(f"{method} {url} failed after {max_attempts} attempts: {last_exc}")
 
 
 def upload_video_to_buffer(
@@ -81,7 +116,8 @@ def upload_video_to_buffer(
         f"organizationId {_b64(organization_id)},"
         f"filetype {_b64('video/mp4')}"
     )
-    create_resp = requests.post(
+    create_resp = _http_with_retry(
+        "POST",
         BUFFER_UPLOAD_URL,
         headers={
             "Authorization": f"Bearer {api_key}",
@@ -105,10 +141,12 @@ def upload_video_to_buffer(
     asset_info: dict[str, Any] = {}
     with video_path.open("rb") as f:
         while offset < file_size:
+            f.seek(offset)
             chunk = f.read(chunk_size)
             if not chunk:
                 break
-            patch_resp = requests.patch(
+            patch_resp = _http_with_retry(
+                "PATCH",
                 location,
                 headers={
                     "Authorization": f"Bearer {api_key}",

@@ -1,0 +1,209 @@
+{
+  "episode_number": 10,
+  "slug": "ep010",
+  "mode": "image_animated",
+  "format": "dialogue",
+  "trend_source": "evergreen",
+  "topic": "למה אתה מתעורר בדיוק דקה לפני שהשעון המעורר בכלל מצלצל?!",
+  "hook_title": "למה קמת לפני השעון?!",
+  "speed_factor": 1.06,
+  "min_duration_s": 61.5,
+  "audio_delay_s": 0.14,
+  "tail_s": 0.65,
+  "dialogue_turns": [
+    {
+      "speaker": "asker",
+      "text": "רגע דוד ויקי, איך לעזאזל אני תמיד מתעורר בבהלה בדיוק דקה לפני שהשעון המעורר בכלל מצלצל?"
+    },
+    {
+      "speaker": "dod_wiki",
+      "text": "כי המוח שלך שונא הפתעות יותר משאני שונא לשלם ארנונה, אורי! תבין, הצלצול של השעון המעורר גורם לגוף שלך להרגיש כאילו מישהו הפעיל צופר של משאית ליד הכרית. אז המוח שלך בונה לעצמו שעון סודי מדויק מבפנים, ושעה שלמה לפני הזמן הוא מתחיל להזרים לדם הורמונים של סטרס וערנות. בעצם הגוף שלך מעיר אותך בעצמו, רק כדי שלא תקבל התקף לב מהרעש של הסמארטפון!"
+    },
+    {
+      "speaker": "asker",
+      "text": "רגע אז המוח שלי מרגל אחריי כדי להציל אותי מהשעון, ובסוף סתם הורס לי דקה שלמה של שינה?"
+    },
+    {
+      "speaker": "dod_wiki",
+      "text": "בדיוק, גאון של אמא! ויש עוד טריק מלוכלך: כשאתה מתרגל לשעה קבועה, הגוף מפעיל חלבון מיוחד של שעון ביולוגי חכם, שמתנהג כמו מנהל עבודה נודניק עם סטופר ביד. החלבון הזה בכלל לא מחכה לצלצול. הוא מדליק לך את המערכת, מעלה את לחץ הדם ואת הטמפרטורה, וזורק אותך מהמיטה שניות לפני שעת האפס, כאילו הוא ממש חייב לנצח את השעון שלך בתחרות ריצה!"
+    },
+    {
+      "speaker": "asker",
+      "text": "אין מצב, אז כל הזמן הזה הגוף שלי פשוט מתחרה בטלפון?!"
+    },
+    {
+      "speaker": "dod_wiki",
+      "text": "לגמרי! כתבו 1 אם אתם קמים לפני השעון או 2 אם אתם ישנים כמו אבן. שלחו לחבר עצלן ותלחצו עוקב לפני שמחר דוד ויקי שובר עוד מיתוס!"
+    }
+  ],
+  "script": "רגע דוד ויקי, איך לעזאזל אני תמיד מתעורר בבהלה בדיוק דקה לפני שהשעון המעורר בכלל מצלצל? כי המוח שלך שונא הפתעות יותר משאני שונא לשלם ארנונה, אורי! תבין, הצלצול של השעון המעורר גורם לגוף שלך להרגיש כאילו מישהו הפעיל צופר של משאית ליד הכרית. אז המוח שלך בונה לעצמו שעון סודי מדויק מבפנים, ושעה שלמה לפני הזמן הוא מתחיל להזרים לדם הורמונים של סטרס וערנות. בעצם הגוף שלך מעיר אותך בעצמו, רק כדי שלא תקבל התקף לב מהרעש של הסמארטפון! רגע אז המוח שלי מרגל אחריי כדי להציל אותי מהשעון, ובסוף סתם הורס לי דקה שלמה של שינה? בדיוק, גאון של אמא! ויש עוד טריק מלוכלך: כשאתה מתרגל לשעה קבועה, הגוף מפעיל חלבון מיוחד של שעון ביולוגי חכם, שמתנהג כמו מנהל עבודה נודניק עם סטופר ביד. החלבון הזה בכלל לא מחכה לצלצול. הוא מדליק לך את המערכת, מעלה את לחץ הדם ואת הטמפרטורה, וזורק אותך מהמיטה שניות לפני שעת האפס, כאילו הוא ממש חייב לנצח את השעון שלך בתחרות ריצה! אין מצב, אז כל הזמן הזה הגוף שלי פשוט מתחרה בטלפון?! לגמרי! כתבו 1 אם אתם קמים לפני השעון או 2 אם אתם ישנים כמו אבן. שלחו לחבר עצלן ותלחצו עוקב לפני שמחר דוד ויקי שובר עוד מיתוס!",
+  "caption": "השעון הפנימי שלך עובד שעות נוספות רק כדי להרוס לך את הדקה הכי טובה בבוקר! כתבו 1 אם אתם מתעוררים לפני הצלצול או 2 אם גם סירנה לא מזיזה אתכם. שלחו לחבר שתמיד מאשים את השעון המעורר! #תשאלואתדודויקי #מדע #פסיכולוגיה #עובדות #רילס #הומורישראלי #גוףהאדם #שינה",
+  "topic_images": [
+    {
+      "path": "episodes/ep010/scene_1.jpg",
+      "prompt": "A panicked young man cartoon character in a sky-blue hoodie jumping sky-high out of his bed in a messy bedroom while a giant cartoon brass truck horn blasts huge colorful soundwave rings right next to his fluffy pillow, dramatic teal-blue shadows and warm golden-amber morning lighting. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    },
+    {
+      "path": "episodes/ep010/scene_2.jpg",
+      "prompt": "Inside a glowing stylized 3D cartoon brain control room, a tiny glowing neon pink cartoon brain engineer frantically pulling levers and pumping glowing fiery-orange energy bubbles through glass tubes while grumpy, cynical, impatient middle-aged Israeli uncle cartoon caricature matching the exact character in the reference image: balding crown with wild graying side hair, thick bushy eyebrows, half-lidded sarcastic eyes, big comedic nose, crooked black glasses, scruffy stubble, rumpled mustard-yellow polo shirt, watches with crossed arms in vibrant stylized 3D cartoon look, teal-blue and warm golden-amber lighting. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    },
+    {
+      "path": "episodes/ep010/scene_3.jpg",
+      "prompt": "Grumpy, cynical, impatient middle-aged Israeli uncle cartoon caricature matching the exact character in the reference image: balding crown with wild graying side hair, thick bushy eyebrows, half-lidded sarcastic eyes, big comedic nose, crooked black glasses, scruffy stubble, rumpled mustard-yellow polo shirt, wearing a tiny yellow hard hat inside a glowing biological clockwork gear room, glaring sternly at a shiny blank gold stopwatch in his hand, vibrant stylized 3D cartoon look, teal-blue and warm golden-amber lighting. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    },
+    {
+      "path": "episodes/ep010/scene_4.jpg",
+      "prompt": "A muscular silly glowing golden cartoon character shaped like an hourglass gear angrily tossing a sleepy young man cartoon character in a sky-blue hoodie mid-air off a cozy bed, blankets and fluffy pillows flying everywhere in a sunlit bedroom with teal-blue shadows and warm golden-amber lighting. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    },
+    {
+      "path": "episodes/ep010/scene_5.jpg",
+      "prompt": "On a vibrant cartoon running track, a determined glowing pink cartoon brain wearing sneakers sprinting ahead of an exhausted cartoon smartphone with a blank glowing blue screen and stick arms and legs, crossing a bright red finish tape first, while grumpy, cynical, impatient middle-aged Israeli uncle cartoon caricature matching the exact character in the reference image: balding crown with wild graying side hair, thick bushy eyebrows, half-lidded sarcastic eyes, big comedic nose, crooked black glasses, scruffy stubble, rumpled mustard-yellow polo shirt, smirks proudly at the side in vibrant stylized 3D cartoon look, teal-blue and warm golden-amber lighting. Vertical 9:16 composition, vibrant stylized 3D cartoon, NO text, NO letters, NO numbers, NO watermarks anywhere in the image."
+    }
+  ],
+  "cuts": [
+    {
+      "turn_index": 0,
+      "image": "brand/poses_asker/asker_curious.jpg",
+      "motion": "zoom_in",
+      "weight": 0.7,
+      "sfx": "pop"
+    },
+    {
+      "turn_index": 0,
+      "image": "brand/poses_asker/asker_confused.jpg",
+      "motion": "shake_angry",
+      "weight": 0.75,
+      "sfx": "whoosh"
+    },
+    {
+      "turn_index": 1,
+      "image": "brand/poses/pose_angry.jpg",
+      "motion": "zoom_in",
+      "weight": 0.75,
+      "sfx": "whoosh",
+      "anchor_phrase": "לשלם ארנונה"
+    },
+    {
+      "turn_index": 1,
+      "image": "episodes/ep010/scene_1.jpg",
+      "motion": "shake_angry",
+      "weight": 1.1,
+      "sfx": "boom",
+      "anchor_phrase": "צופר של משאית"
+    },
+    {
+      "turn_index": 1,
+      "image": "brand/poses/pose_facepalm.jpg",
+      "motion": "pan_left",
+      "weight": 0.9,
+      "anchor_phrase": "שעון סודי מדויק"
+    },
+    {
+      "turn_index": 1,
+      "image": "episodes/ep010/scene_2.jpg",
+      "motion": "zoom_in",
+      "weight": 1.15,
+      "sfx": "pop",
+      "anchor_phrase": "הורמונים של סטרס"
+    },
+    {
+      "turn_index": 1,
+      "image": "brand/poses/pose_shocked.jpg",
+      "motion": "zoom_out",
+      "weight": 1.0,
+      "sfx": "ding",
+      "anchor_phrase": "תקבל התקף לב"
+    },
+    {
+      "turn_index": 2,
+      "image": "brand/poses_asker/asker_confused.jpg",
+      "motion": "zoom_in",
+      "weight": 0.8,
+      "sfx": "whoosh"
+    },
+    {
+      "turn_index": 2,
+      "image": "brand/poses_asker/asker_mindblown.jpg",
+      "motion": "pan_right",
+      "weight": 0.85,
+      "sfx": "pop"
+    },
+    {
+      "turn_index": 3,
+      "image": "brand/poses/pose_smug.jpg",
+      "motion": "zoom_in",
+      "weight": 0.85,
+      "sfx": "whoosh",
+      "anchor_phrase": "גאון של אמא"
+    },
+    {
+      "turn_index": 3,
+      "image": "brand/poses/pose_host.jpg",
+      "motion": "pan_right",
+      "weight": 0.95,
+      "anchor_phrase": "חלבון מיוחד"
+    },
+    {
+      "turn_index": 3,
+      "image": "episodes/ep010/scene_3.jpg",
+      "motion": "zoom_in",
+      "weight": 1.15,
+      "sfx": "pop",
+      "anchor_phrase": "נודניק עם סטופר"
+    },
+    {
+      "turn_index": 3,
+      "image": "brand/poses/pose_angry.jpg",
+      "motion": "pan_left",
+      "weight": 0.95,
+      "anchor_phrase": "מעלה את לחץ"
+    },
+    {
+      "turn_index": 3,
+      "image": "episodes/ep010/scene_4.jpg",
+      "motion": "shake_angry",
+      "weight": 1.15,
+      "sfx": "boom",
+      "anchor_phrase": "וזורק אותך מהמיטה"
+    },
+    {
+      "turn_index": 3,
+      "image": "episodes/ep010/scene_5.jpg",
+      "motion": "zoom_out",
+      "weight": 1.15,
+      "sfx": "ding",
+      "anchor_phrase": "לנצח את השעון"
+    },
+    {
+      "turn_index": 4,
+      "image": "brand/poses_asker/asker_mindblown.jpg",
+      "motion": "zoom_in",
+      "weight": 0.85,
+      "sfx": "whoosh"
+    },
+    {
+      "turn_index": 5,
+      "image": "brand/poses/pose_smug.jpg",
+      "motion": "zoom_out",
+      "weight": 0.9,
+      "sfx": "ding",
+      "anchor_phrase": "קמים לפני השעון"
+    },
+    {
+      "turn_index": 5,
+      "image": "brand/poses/pose_host.jpg",
+      "motion": "pan_right",
+      "weight": 1.0,
+      "sfx": "pop",
+      "anchor_phrase": "ישנים כמו אבן"
+    },
+    {
+      "turn_index": 5,
+      "image": "brand/poses/pose_angry.jpg",
+      "motion": "zoom_in",
+      "weight": 1.05,
+      "sfx": "whoosh",
+      "anchor_phrase": "שובר עוד מיתוס"
+    }
+  ]
+}

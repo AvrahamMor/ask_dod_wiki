@@ -4,24 +4,47 @@
 import argparse
 import json
 from pathlib import Path
+import time
 import requests
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 
-def upload_video(video_path: Path, cloud_name: str, upload_preset: str, folder: str = "dod_wiki_reels") -> dict:
-    """Upload MP4 video to Cloudinary and return JSON response including secure_url."""
+def upload_video(
+    video_path: Path,
+    cloud_name: str,
+    upload_preset: str,
+    folder: str = "dod_wiki_reels",
+    max_attempts: int = 4,
+) -> dict:
+    """Upload MP4 video to Cloudinary with automatic transient network/DNS retries."""
     url = f"https://api.cloudinary.com/v1_1/{cloud_name}/video/upload"
-    with video_path.open("rb") as f:
-        resp = requests.post(
-            url,
-            data={"upload_preset": upload_preset, "folder": folder},
-            files={"file": (video_path.name, f, "video/mp4")},
-            timeout=300,
-        )
-    if not resp.ok:
-        raise RuntimeError(f"Cloudinary upload failed ({resp.status_code}): {resp.text[:500]}")
-    return resp.json()
+    backoff_s = (5, 15, 30)
+    last_exc: Exception | None = None
+
+    for attempt in range(1, max_attempts + 1):
+        try:
+            with video_path.open("rb") as f:
+                resp = requests.post(
+                    url,
+                    data={"upload_preset": upload_preset, "folder": folder},
+                    files={"file": (video_path.name, f, "video/mp4")},
+                    timeout=300,
+                )
+            if resp.ok:
+                return resp.json()
+            if resp.status_code < 500:
+                raise RuntimeError(f"Cloudinary upload failed ({resp.status_code}): {resp.text[:500]}")
+            last_exc = RuntimeError(f"Cloudinary server error ({resp.status_code}): {resp.text[:500]}")
+        except requests.RequestException as exc:
+            last_exc = exc
+
+        if attempt < max_attempts:
+            delay = backoff_s[min(attempt - 1, len(backoff_s) - 1)]
+            print(f"[Cloudinary] Attempt {attempt}/{max_attempts} failed ({last_exc}); retrying in {delay}s...")
+            time.sleep(delay)
+
+    raise RuntimeError(f"Cloudinary upload failed after {max_attempts} attempts: {last_exc}")
 
 
 def main():
